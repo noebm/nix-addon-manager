@@ -633,7 +633,7 @@ class ProposalTests(unittest.TestCase):
                 )
 
     def test_audio_update_downloads_only_that_component(self):
-        root = Path(__file__).resolve().parents[1]
+        root = Path(__file__).resolve().parents[2]
         path = root / "addons/spoken-english/components/quests-audio/package.nix"
         text = path.read_text()
         source = updater.SOURCE.search(text)
@@ -689,7 +689,7 @@ class ProposalTests(unittest.TestCase):
         )
 
     def test_github_digest_discovers_directories_and_converts_to_sri(self):
-        root = Path(__file__).resolve().parents[1]
+        root = Path(__file__).resolve().parents[2]
         text = (root / "addons/spoken-english/components/code/package.nix").read_text()
         version = updater.VERSION.search(text)[1]
         newer = version + ".1"
@@ -722,7 +722,7 @@ class ProposalTests(unittest.TestCase):
         self.assertIn(f'version = "{newer}"', result)
 
     def test_malformed_github_digest_is_rejected(self):
-        root = Path(__file__).resolve().parents[1]
+        root = Path(__file__).resolve().parents[2]
         text = (root / "addons/spoken-english/components/code/package.nix").read_text()
         version = updater.VERSION.search(text)[1]
         latest = release(version + ".1", "2026-02-01")
@@ -736,7 +736,7 @@ class ProposalTests(unittest.TestCase):
             updater.propose("spoken", text, updater.releases.Retriever())
 
     def test_unchanged_component_does_not_download(self):
-        root = Path(__file__).resolve().parents[1]
+        root = Path(__file__).resolve().parents[2]
         text = (root / "addons/spoken-english/components/code/package.nix").read_text()
         version = updater.VERSION.search(text)[1]
         releases = [release(version, "2026-01-01")]
@@ -751,7 +751,7 @@ class ProposalTests(unittest.TestCase):
             download.assert_not_called()
 
     def test_changed_component_directories_are_recorded(self):
-        root = Path(__file__).resolve().parents[1]
+        root = Path(__file__).resolve().parents[2]
         text = (root / "addons/spoken-english/components/code/package.nix").read_text()
         version = updater.VERSION.search(text)[1]
         fields = version.split(".")
@@ -774,7 +774,7 @@ class ProposalTests(unittest.TestCase):
             self.assertIn('addonDirectories = [\n      "Changed"\n    ];', result)
 
     def test_components_share_release_list_within_each_run(self):
-        root = Path(__file__).resolve().parents[1]
+        root = Path(__file__).resolve().parents[2]
         releases = []
         for path in (root / "addons/spoken-english/components").glob("*/package.nix"):
             url = updater.SOURCE.search(path.read_text())[1]
