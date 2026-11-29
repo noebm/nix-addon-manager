@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "faster-loot";
-  version = "20261117";
+  version = "20261129";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/9663/533/FasterLoot-20261117.zip";
-      hash = "sha256-r8yh4sSsXz4LhHZacKV7BisaoU1pgjQOFW9zScVI6I0=";
+      url = "https://edge.forgecdn.net/files/9887/749/FasterLoot-20261129.zip";
+      hash = "sha256-85kfj9E/5jrfhsnbe9YAJy3Sq/0Wdxbf0rslJDe27jc=";
     })
   ];
 
