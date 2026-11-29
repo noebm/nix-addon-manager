@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "kill-on-sight";
-  version = "4.0.4";
+  version = "4.0.5";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/9823/387/KillOnSight-forever-4.0.4.zip";
-      hash = "sha256-wJ4OONzCNEIfe871lmzYUqDi0KEB/qSVqNnUTX07QBs=";
+      url = "https://edge.forgecdn.net/files/9832/179/KillOnSight-forever-4.0.5.zip";
+      hash = "sha256-/Ol7L5q2THuj30w8Q6L8f9Kh1BYA2Qt0qFzqBc87ltM=";
     })
   ];
 
