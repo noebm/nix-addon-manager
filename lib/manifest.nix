@@ -1,20 +1,15 @@
 {
-  repository,
+  addonCatalog,
   installationFile,
   build ? true,
 }:
 let
-  flake = builtins.getFlake repository;
-  pkgs = import flake.inputs.nixpkgs {
-    system = builtins.currentSystem;
-    config.allowUnfree = true;
-  };
+  inherit (import (builtins.toPath addonCatalog)) pkgs addons;
   inherit (pkgs) lib;
   installation =
     (lib.evalModules {
       specialArgs = {
-        inherit pkgs installationFile;
-        addons = import ../addons { inherit pkgs; };
+        inherit pkgs addons installationFile;
       };
       modules = [ ./installation.nix ];
     }).config.installation;

@@ -177,6 +177,16 @@ class SchemaTests(unittest.TestCase):
 
 
 class ExportTests(unittest.TestCase):
+    def test_addon_catalog_option_is_hidden(self):
+        with patch("sys.argv", ["installer", "--help"]), patch(
+            "sys.stdout", new_callable=StringIO
+        ) as output:
+            with self.assertRaises(SystemExit) as exit:
+                installer.main()
+
+        self.assertEqual(exit.exception.code, 0)
+        self.assertNotIn("--addon-catalog", output.getvalue())
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -206,9 +216,14 @@ class ExportTests(unittest.TestCase):
         config.touch()
         with patch(
             "sys.argv",
-            ["installer", "export", str(config), "--output", str(self.output)],
+            [
+                "installer", "--addon-catalog", str(self.root), "export", str(config),
+                "--output", str(self.output),
+            ],
         ):
-            with patch.object(installer, "nix_manifest", return_value=self.manifest):
+            with patch.object(
+                installer, "nix_manifest", return_value=self.manifest
+            ) as build:
                 with patch.object(
                     installer,
                     "Installation",
@@ -216,6 +231,8 @@ class ExportTests(unittest.TestCase):
                 ):
                     with patch("sys.stdout", new_callable=StringIO) as output:
                         installer.main()
+
+        self.assertEqual(build.call_args.args[:2], (self.root, config))
 
         self.assertEqual(
             output.getvalue().splitlines(),
@@ -248,6 +265,8 @@ class ExportTests(unittest.TestCase):
                     "sys.argv",
                     [
                         "installer",
+                        "--addon-catalog",
+                        "/catalog.nix",
                         "export",
                         str(config),
                         "--output",
@@ -568,7 +587,7 @@ class InstallationTests(unittest.TestCase):
 
         with patch(
             "sys.argv",
-            ["installer", "update", str(config)],
+            ["installer", "--addon-catalog", "/catalog.nix", "update", str(config)],
         ), patch.object(installer, "nix_manifest", return_value=manifest), patch(
             "sys.stdout", output
         ):
@@ -595,7 +614,7 @@ class InstallationTests(unittest.TestCase):
 
         config = self.root / "addons.nix"
         config.touch()
-        with patch("sys.argv", ["installer", "update", str(config), "--apply"]), patch.object(
+        with patch("sys.argv", ["installer", "--addon-catalog", "/catalog.nix", "update", str(config), "--apply"]), patch.object(
             installer, "nix_manifest", return_value=schemas.Manifest.from_dict(self.manifest)
         ), patch("sys.stdout", new_callable=StringIO):
             installer.main()
@@ -608,7 +627,7 @@ class InstallationTests(unittest.TestCase):
         config.touch()
         manifest = schemas.Manifest.from_dict(self.manifest)
 
-        with patch("sys.argv", ["installer", "update", str(config)]), patch.object(
+        with patch("sys.argv", ["installer", "--addon-catalog", "/catalog.nix", "update", str(config)]), patch.object(
             installer, "nix_manifest", return_value=manifest
         ), patch("sys.stdout", new_callable=StringIO) as output:
             installer.main()
@@ -623,7 +642,7 @@ class InstallationTests(unittest.TestCase):
         manifest = schemas.Manifest.from_dict(self.manifest)
 
         with patch(
-            "sys.argv", ["installer", "update", str(config), "--apply"]
+            "sys.argv", ["installer", "--addon-catalog", "/catalog.nix", "update", str(config), "--apply"]
         ), patch.object(installer, "nix_manifest", return_value=manifest) as build:
             with patch("sys.stdout", new_callable=StringIO) as output:
                 installer.main()
@@ -635,7 +654,9 @@ class InstallationTests(unittest.TestCase):
                 installer.main()
 
             self.assertEqual(output.getvalue(), "No addon updates found\n")
-            build.assert_called_once_with(Path(installer.__file__).resolve().parents[1], config)
+        build.assert_called_once_with(
+            Path("/catalog.nix"), config
+        )
 
     def test_update_output_shows_versions(self):
         self.run_install()
@@ -658,7 +679,7 @@ class InstallationTests(unittest.TestCase):
 
                 with patch(
                     "sys.argv",
-                    ["installer", "update", str(config)],
+                    ["installer", "--addon-catalog", "/catalog.nix", "update", str(config)],
                 ), patch.object(
                     installer, "nix_manifest", return_value=schemas.Manifest(packages, gamePath=str(self.game))
                 ), patch("sys.stdout", output):
@@ -676,7 +697,7 @@ class InstallationTests(unittest.TestCase):
 
         with patch(
             "sys.argv",
-            ["installer", "update", str(config)],
+            ["installer", "--addon-catalog", "/catalog.nix", "update", str(config)],
         ), patch.object(
             installer, "nix_manifest",
             return_value=schemas.Manifest.from_dict(self.manifest),

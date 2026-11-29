@@ -25,7 +25,7 @@ class InstallationsTests(unittest.TestCase):
 
     def cli(self, *args):
         output = StringIO()
-        with patch("sys.argv", ["installer", *map(str, args)]), redirect_stdout(output):
+        with patch("sys.argv", ["installer", "--addon-catalog", "/catalog.nix", *map(str, args)]), redirect_stdout(output):
             installer.main()
         return output.getvalue()
 

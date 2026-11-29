@@ -341,7 +341,7 @@ class LockedInstallation:
 
 
 def nix_manifest(
-    repository: Path, configuration: Path, *, out_link: Path | None = None
+    addon_catalog: Path, configuration: Path, *, out_link: Path | None = None
 ) -> Manifest:
     """Evaluate the selection, or build it with a GC root at out_link."""
 
@@ -349,9 +349,10 @@ def nix_manifest(
         return json.dumps(str(value)).replace("${", "\\${")
 
     build = out_link is not None
+    evaluator = Path(__file__).resolve().parents[1] / "lib/manifest.nix"
     expression = (
-        f"import (builtins.toPath {nix_string(repository / 'lib/manifest.nix')}) {{ "
-        f"repository = {nix_string(repository)}; "
+        f"import (builtins.toPath {nix_string(evaluator)}) {{ "
+        f"addonCatalog = {nix_string(addon_catalog)}; "
         f"installationFile = {nix_string(configuration)}; "
         f"build = {'true' if build else 'false'}; }}"
     )
@@ -465,7 +466,7 @@ def discover(args: argparse.Namespace) -> None:
         print("No installations found")
 
 
-def export(args: argparse.Namespace, repository: Path) -> None:
+def export(args: argparse.Namespace, addon_catalog: Path) -> None:
     if os.path.lexists(args.output):
         raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), args.output)
 
@@ -473,7 +474,7 @@ def export(args: argparse.Namespace, repository: Path) -> None:
     # Keep the build rooted until all package contents have been archived.
     with tempfile.TemporaryDirectory(prefix="addon-export-") as temporary:
         manifest = nix_manifest(
-            repository,
+            addon_catalog,
             configuration,
             out_link=Path(temporary) / "manifest",
         )
@@ -485,7 +486,7 @@ def export(args: argparse.Namespace, repository: Path) -> None:
 
 
 def update(
-    args: argparse.Namespace, repository: Path, parser: argparse.ArgumentParser
+    args: argparse.Namespace, addon_catalog: Path, parser: argparse.ArgumentParser
 ) -> None:
     # MIGRATION (manifest schema 1 -> 2): remove with the hidden CLI option.
     if args.removed_game_path is not None:
@@ -496,7 +497,7 @@ def update(
         )
 
     configuration = args.config.resolve(strict=True)
-    manifest = nix_manifest(repository, configuration)
+    manifest = nix_manifest(addon_catalog, configuration)
     game_path = Path(manifest.gamePath).expanduser()
 
     installation = Installation(game_path)
@@ -516,7 +517,7 @@ def update(
             try:
                 if has_changes:
                     root = locked.generations().add()
-                    built = nix_manifest(repository, configuration, out_link=root)
+                    built = nix_manifest(addon_catalog, configuration, out_link=root)
                     if built != manifest:
                         raise ValueError(
                             "Configuration changed during build; preview again"
@@ -528,12 +529,12 @@ def update(
                     locked.generations().prune()
 
 
-def recover(args: argparse.Namespace, repository: Path) -> None:
+def recover(args: argparse.Namespace, addon_catalog: Path) -> None:
     target = args.target.expanduser().resolve(strict=True)
     if target.is_dir():
         game_path = target
     else:
-        manifest = nix_manifest(repository, target)
+        manifest = nix_manifest(addon_catalog, target)
         game_path = Path(manifest.gamePath).expanduser()
 
     installation = Installation(game_path)
@@ -553,6 +554,12 @@ def recover(args: argparse.Namespace, repository: Path) -> None:
 
 def main():
     parser = argparse.ArgumentParser(prog="nix-addon-manager", description=__doc__)
+    parser.add_argument(
+        "--addon-catalog",
+        type=Path,
+        required=True,
+        help=argparse.SUPPRESS,
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     discover_parser = commands.add_parser(
         "discover", help="Locate local game installations for addons.nix"
@@ -604,7 +611,7 @@ def main():
     args = parser.parse_args()
 
     try:
-        repository = Path(__file__).resolve().parents[1]
+        addon_catalog = args.addon_catalog.resolve()
 
         match args.command:
             case "cleanup":
@@ -612,11 +619,11 @@ def main():
             case "discover":
                 discover(args)
             case "export":
-                export(args, repository)
+                export(args, addon_catalog)
             case "update":
-                update(args, repository, update_parser)
+                update(args, addon_catalog, update_parser)
             case "recover":
-                recover(args, repository)
+                recover(args, addon_catalog)
     except (
         OSError,
         ValueError,

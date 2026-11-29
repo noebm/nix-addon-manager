@@ -9,9 +9,15 @@
 stdenvNoCC.mkDerivation {
   pname = "nix-addon-manager";
   version = "0.6.0";
-  src = lib.cleanSourceWith {
-    src = ../..;
-    filter = path: type: lib.cleanSourceFilter path type && baseNameOf path != "__pycache__";
+  src = lib.fileset.toSource {
+    root = ../..;
+    fileset = lib.fileset.unions [
+      (lib.fileset.fileFilter (file: file.hasExt "py") ../../installer)
+      (lib.fileset.fileFilter (file: file.hasExt "py") ../../tests/installer)
+      ../../lib/manifest.nix
+      ../../lib/installation.nix
+      ../../lib/types.nix
+    ];
   };
   nativeBuildInputs = [ makeWrapper ];
   dontBuild = true;
@@ -31,7 +37,7 @@ stdenvNoCC.mkDerivation {
     runHook preInstall
 
     mkdir -p "$out/lib/nix-addon-manager" "$out/bin"
-    cp -r installer lib pkgs addons flake.nix flake.lock "$out/lib/nix-addon-manager/"
+    cp -r installer lib "$out/lib/nix-addon-manager/"
     makeWrapper ${python3}/bin/python3 "$out/bin/nix-addon-manager" \
       --add-flags "-m installer.main" \
       --prefix PYTHONPATH : "$out/lib/nix-addon-manager" \

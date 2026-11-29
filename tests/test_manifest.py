@@ -12,6 +12,28 @@ from installer.main import nix_manifest, selected_directories
 
 @unittest.skipUnless(shutil.which("nix"), "Nix is required")
 class ManifestTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        repository = Path(__file__).resolve().parents[1]
+        cls.catalog = Path(subprocess.check_output(
+            ["nix", "build", f"path:{repository}#addon-catalog", "--no-link", "--print-out-paths"],
+            text=True,
+        ).strip())
+
+    def test_catalog_is_independent_of_repository_layout(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            catalog = Path(directory) / "catalog"
+            shutil.copyfile(self.catalog, catalog)
+            configuration = Path(directory) / "addons.nix"
+            configuration.write_text('''{ addons, ... }: {
+              installation.gamePath = "/game";
+              installation.addons = [ addons.books-on-map-forever ];
+            }''')
+            manifest = nix_manifest(catalog, configuration)
+
+        self.assertEqual(manifest.gamePath, "/game")
+        self.assertEqual(len(manifest.packages), 1)
+
     def test_ordinary_packages_are_rejected_as_addons(self) -> None:
         repository = Path(__file__).resolve().parents[1]
         selections = [
@@ -32,7 +54,7 @@ class ManifestTests(unittest.TestCase):
                         [
                             "nix", "eval", "--impure", "--json", "--expr",
                             f"import {repository / 'lib/manifest.nix'} {{ "
-                            f"repository = {json.dumps(str(repository))}; "
+                            f"addonCatalog = {json.dumps(str(self.catalog))}; "
                             f"installationFile = {json.dumps(str(configuration))}; build = false; }}",
                         ],
                         text=True, capture_output=True,
@@ -52,7 +74,7 @@ class ManifestTests(unittest.TestCase):
                 [
                     "nix", "eval", "--impure", "--json", "--expr",
                     f"import {repository / 'lib/manifest.nix'} {{ "
-                    f"repository = {json.dumps(str(repository))}; "
+                    f"addonCatalog = {json.dumps(str(self.catalog))}; "
                     f"installationFile = {json.dumps(str(configuration))}; build = false; }}",
                 ],
                 text=True, capture_output=True,
@@ -72,7 +94,7 @@ class ManifestTests(unittest.TestCase):
                 [
                     "nix", "eval", "--impure", "--json", "--expr",
                     f"import {repository / 'lib/manifest.nix'} {{ "
-                    f"repository = {json.dumps(str(repository))}; "
+                    f"addonCatalog = {json.dumps(str(self.catalog))}; "
                     f"installationFile = {json.dumps(str(configuration))}; build = false; }}",
                 ],
                 text=True, capture_output=True,
@@ -82,14 +104,13 @@ class ManifestTests(unittest.TestCase):
         self.assertIn("does not exist", result.stderr)
 
     def test_configuration_requires_game_path(self):
-        repository = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as directory:
             configuration = Path(directory) / "addons.nix"
             for expression in ("{ ... }: []", "{ ... }: { installation.addons = []; }"):
                 with self.subTest(expression=expression):
                     configuration.write_text(expression)
                     with self.assertRaises(subprocess.CalledProcessError):
-                        nix_manifest(repository, configuration)
+                        nix_manifest(self.catalog, configuration)
 
     def test_invalid_configuration_reports_validation_error(self):
         repository = Path(__file__).resolve().parents[1]
@@ -113,7 +134,7 @@ class ManifestTests(unittest.TestCase):
                         [
                             "nix", "eval", "--impure", "--json", "--expr",
                             f"import {repository / 'lib/manifest.nix'} {{ "
-                            f"repository = {json.dumps(str(repository))}; "
+                            f"addonCatalog = {json.dumps(str(self.catalog))}; "
                             f"installationFile = {json.dumps(str(configuration))}; build = false; }}",
                         ],
                         text=True, capture_output=True,
@@ -123,7 +144,6 @@ class ManifestTests(unittest.TestCase):
                     self.assertIn(message, result.stderr)
 
     def test_configuration_supports_module_imports_and_merging(self):
-        repository = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as directory:
             configuration = Path(directory) / "addons.nix"
             (Path(directory) / "base.nix").write_text('''{ lib, addons, ... }: {
@@ -137,33 +157,31 @@ class ManifestTests(unittest.TestCase):
                 installation.addons = if config.installation.gamePath == "/game" then [] else throw "wrong path";
               };
             }''')
-            manifest = nix_manifest(repository, configuration)
+            manifest = nix_manifest(self.catalog, configuration)
 
         self.assertEqual(manifest.gamePath, "/game")
         self.assertEqual(len(manifest.packages), 1)
 
     def test_configuration_contains_game_path_and_addons(self):
-        repository = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as directory:
             configuration = Path(directory) / "addons.nix"
             configuration.write_text('''{ addons, ... }: {
               installation.gamePath = "/games/WoW/_forever_";
               installation.addons = [ addons.books-on-map-forever ];
             }''')
-            manifest = nix_manifest(repository, configuration)
+            manifest = nix_manifest(self.catalog, configuration)
 
         self.assertEqual(manifest.gamePath, "/games/WoW/_forever_")
         self.assertEqual(len(manifest.packages), 1)
 
     def test_spoken_code_update_preserves_audio_and_ordinary_addons(self):
-        repository = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as directory:
             configuration = Path(directory) / "addons.nix"
             configuration.write_text("""{ addons, ... }: { installation.gamePath = "/games/WoW"; installation.addons = [
               addons.books-on-map-forever
               addons.spoken-english
             ]; }""")
-            before = nix_manifest(repository, configuration)
+            before = nix_manifest(self.catalog, configuration)
             self.assertEqual(len(before.packages), 6)
 
             configuration.write_text("""{ addons, ... }: { installation.gamePath = "/games/WoW"; installation.addons = [
@@ -178,7 +196,7 @@ class ManifestTests(unittest.TestCase):
                 };
               }))
             ]; }""")
-            after = nix_manifest(repository, configuration)
+            after = nix_manifest(self.catalog, configuration)
 
         previous = selected_directories(before)
         selected = selected_directories(after)
