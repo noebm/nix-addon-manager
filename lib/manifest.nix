@@ -1,7 +1,6 @@
 {
   addonCatalog,
   installationFile,
-  build ? true,
 }:
 let
   inherit (import (builtins.toPath addonCatalog)) pkgs addons;
@@ -30,4 +29,12 @@ let
     }) (pkgs.lib.concatMap (package: package.paths or [ package ]) installation.addons);
   };
 in
-if build then pkgs.writeText "addon-manifest.json" (builtins.toJSON manifest) else manifest
+# Named outputs let the CLI apply arguments via --file and --argstr without
+# generating an inline Nix expression.
+{
+  preview = manifest;
+
+  # This JSON file preserves the installation metadata and builds and retains
+  # the selected addons through a single GC root.
+  build = pkgs.writeText "addon-manifest.json" (builtins.toJSON manifest);
+}

@@ -1,7 +1,6 @@
 """Integration checks for the evaluated Nix installation manifest."""
 
 from pathlib import Path
-import json
 import shutil
 import subprocess
 import tempfile
@@ -34,6 +33,24 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(manifest.gamePath, "/game")
         self.assertEqual(len(manifest.packages), 1)
 
+    def test_build_matches_evaluation_with_special_characters_in_paths(self) -> None:
+        with tempfile.TemporaryDirectory(prefix='addon ${test} " ') as directory:
+            root = Path(directory)
+            catalog = root / "catalog.nix"
+            shutil.copyfile(self.catalog, catalog)
+            configuration = root / "addons.nix"
+            configuration.write_text('''{ ... }: {
+              installation.gamePath = "/game";
+              installation.addons = [];
+            }''')
+
+            evaluated = nix_manifest(catalog, configuration)
+            built = nix_manifest(catalog, configuration, out_link=root / "manifest")
+
+            self.assertTrue((root / "manifest").is_symlink())
+            self.assertEqual(built, evaluated)
+            self.assertEqual(built.gamePath, "/game")
+
     def test_ordinary_packages_are_rejected_as_addons(self) -> None:
         repository = Path(__file__).resolve().parents[1]
         selections = [
@@ -52,10 +69,11 @@ class ManifestTests(unittest.TestCase):
                     )
                     result = subprocess.run(
                         [
-                            "nix", "eval", "--impure", "--json", "--expr",
-                            f"import {repository / 'lib/manifest.nix'} {{ "
-                            f"addonCatalog = {json.dumps(str(self.catalog))}; "
-                            f"installationFile = {json.dumps(str(configuration))}; build = false; }}",
+                            "nix", "eval", "--impure", "--json", "--file",
+                            str(repository / "lib/manifest.nix"),
+                            "--argstr", "addonCatalog", str(self.catalog),
+                            "--argstr", "installationFile", str(configuration),
+                            "preview",
                         ],
                         text=True, capture_output=True,
                     )
@@ -72,10 +90,11 @@ class ManifestTests(unittest.TestCase):
             configuration.write_text("{ addons, ... }: [ addons.books-on-map-forever ]")
             result = subprocess.run(
                 [
-                    "nix", "eval", "--impure", "--json", "--expr",
-                    f"import {repository / 'lib/manifest.nix'} {{ "
-                    f"addonCatalog = {json.dumps(str(self.catalog))}; "
-                    f"installationFile = {json.dumps(str(configuration))}; build = false; }}",
+                    "nix", "eval", "--impure", "--json", "--file",
+                    str(repository / "lib/manifest.nix"),
+                    "--argstr", "addonCatalog", str(self.catalog),
+                    "--argstr", "installationFile", str(configuration),
+                    "preview",
                 ],
                 text=True, capture_output=True,
             )
@@ -92,10 +111,11 @@ class ManifestTests(unittest.TestCase):
             configuration.write_text('{ ... }: { gamePath = "/game"; addons = []; }')
             result = subprocess.run(
                 [
-                    "nix", "eval", "--impure", "--json", "--expr",
-                    f"import {repository / 'lib/manifest.nix'} {{ "
-                    f"addonCatalog = {json.dumps(str(self.catalog))}; "
-                    f"installationFile = {json.dumps(str(configuration))}; build = false; }}",
+                    "nix", "eval", "--impure", "--json", "--file",
+                    str(repository / "lib/manifest.nix"),
+                    "--argstr", "addonCatalog", str(self.catalog),
+                    "--argstr", "installationFile", str(configuration),
+                    "preview",
                 ],
                 text=True, capture_output=True,
             )
@@ -132,10 +152,11 @@ class ManifestTests(unittest.TestCase):
                     configuration.write_text("{ ... }: " + selection)
                     result = subprocess.run(
                         [
-                            "nix", "eval", "--impure", "--json", "--expr",
-                            f"import {repository / 'lib/manifest.nix'} {{ "
-                            f"addonCatalog = {json.dumps(str(self.catalog))}; "
-                            f"installationFile = {json.dumps(str(configuration))}; build = false; }}",
+                            "nix", "eval", "--impure", "--json", "--file",
+                            str(repository / "lib/manifest.nix"),
+                            "--argstr", "addonCatalog", str(self.catalog),
+                            "--argstr", "installationFile", str(configuration),
+                            "preview",
                         ],
                         text=True, capture_output=True,
                     )

@@ -345,25 +345,19 @@ def nix_manifest(
 ) -> Manifest:
     """Evaluate the selection, or build it with a GC root at out_link."""
 
-    def nix_string(value):
-        return json.dumps(str(value)).replace("${", "\\${")
-
     build = out_link is not None
     evaluator = Path(__file__).resolve().parents[1] / "lib/manifest.nix"
-    expression = (
-        f"import (builtins.toPath {nix_string(evaluator)}) {{ "
-        f"addonCatalog = {nix_string(addon_catalog)}; "
-        f"installationFile = {nix_string(configuration)}; "
-        f"build = {'true' if build else 'false'}; }}"
-    )
     command = [
         "nix",
         "build" if build else "eval",
         "--impure",
         "--json",
-        "--expr",
-        expression,
     ]
+    command.extend(["--file", str(evaluator)])
+    command.extend(["--argstr", "addonCatalog", str(addon_catalog)])
+    command.extend(["--argstr", "installationFile", str(configuration)])
+    command.append("build" if build else "preview")
+
     if out_link is not None:
         command.extend(["--out-link", str(out_link)])
 
