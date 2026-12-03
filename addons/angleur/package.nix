@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "angleur";
-  version = "Angleur Forever Angleur-2.9.82-ToggleEquipmentColdFix";
+  version = "Angleur Forever 2.9.83";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/9753/318/Angleur-Angleur-2.9.82-ToggleEquipmentColdFix.zip";
-      hash = "sha256-WXCyQX1LLwN9SY99+dJ78Zqd2cczaSbKyv3LxS9x6lg=";
+      url = "https://edge.forgecdn.net/files/9967/589/Angleur-2.9.83.zip";
+      hash = "sha256-ni7vTS3Yme1KBoz8b7DYGyU9k2rYJ4AfBK6ivtKejGo=";
     })
   ];
 

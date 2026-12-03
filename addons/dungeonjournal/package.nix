@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "dungeonjournal";
-  version = "2.1.9";
+  version = "3.0.1";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/9930/612/DungeonJournal2.1.9.zip";
-      hash = "sha256-o0oeja2C8iVERfp4jMi8/muV51+tJiVsxGRTueOMx0A=";
+      url = "https://edge.forgecdn.net/files/9975/669/DungeonJournal3.0.1.zip";
+      hash = "sha256-RIiuIzrwIEmhRooURtvPQ5BwncNMQQ/LMyfsDpgHXq0=";
     })
   ];
 
