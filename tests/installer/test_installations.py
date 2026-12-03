@@ -8,6 +8,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from installer import main as installer
+from installer.installation import Installation
+from installer.schemas import InstallationState
+from installer.storage import write_json
 
 
 class InstallationsTests(unittest.TestCase):
@@ -139,8 +142,8 @@ class InstallationsTests(unittest.TestCase):
                 evaluate.assert_not_called()
 
     def test_recover_without_config(self):
-        installation = installer.Installation(self.game)
-        installer.write_json(installation.state_path, installer.InstallationState())
+        installation = Installation(self.game)
+        write_json(installation.state_path, InstallationState())
 
         with patch.object(installer, "nix_manifest") as evaluate:
             self.assertIn("Recovery complete", self.cli("recover", self.game))
@@ -148,8 +151,8 @@ class InstallationsTests(unittest.TestCase):
         evaluate.assert_not_called()
 
     def test_recover_with_config(self):
-        installation = installer.Installation(self.game)
-        installer.write_json(installation.state_path, installer.InstallationState())
+        installation = Installation(self.game)
+        write_json(installation.state_path, InstallationState())
 
         config = self.root / "addons.nix"
         config.touch()
@@ -158,7 +161,7 @@ class InstallationsTests(unittest.TestCase):
         with patch.object(installer, "nix_manifest", return_value=manifest):
             self.assertIn("Recovery complete", self.cli("recover", config))
 
-        self.assertTrue(installer.Installation(self.game).control.is_dir())
+        self.assertTrue(Installation(self.game).control.is_dir())
 
     def test_recover_rejects_directory_without_game(self):
         directory = self.root / "not-a-game"
@@ -186,10 +189,10 @@ class InstallationsTests(unittest.TestCase):
             self.assertIn("No managed addon installation", errors.getvalue())
 
         self.assertEqual(contents.read_text(), "keep")
-        self.assertFalse(installer.Installation(self.game).state_path.exists())
+        self.assertFalse(Installation(self.game).state_path.exists())
 
     def test_recover_first_installation_with_pending_transaction(self):
-        installation = installer.Installation(self.game)
+        installation = Installation(self.game)
         installation.transaction.mkdir()
 
         self.assertIn("Recovery complete", self.cli("recover", self.game))
@@ -221,7 +224,7 @@ class InstallationsTests(unittest.TestCase):
         for name in ("existing", "deleted", "pending", "locked", "legacy"):
             game = self.root / name
             (game / "Interface/AddOns").mkdir(parents=True)
-            installation = installer.Installation(game)
+            installation = Installation(game)
             roots = installation.control / "roots"
             roots.mkdir()
             old = roots / "old"
@@ -229,9 +232,9 @@ class InstallationsTests(unittest.TestCase):
             old.symlink_to("/missing-old")
             current.symlink_to("/missing-current")
             (roots / "unrelated").write_text("keep")
-            installer.write_json(
+            write_json(
                 installation.state_path,
-                installer.InstallationState(
+                InstallationState(
                     game=None if name == "legacy" else str(game),
                     manifest=str(current),
                 ),

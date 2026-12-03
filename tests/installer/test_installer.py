@@ -11,6 +11,7 @@ import zipfile
 from unittest.mock import patch
 
 from installer import main as installer
+from installer import installation
 from installer import schemas
 from installer.client import detect_client
 from installer.delta import generate_plan
@@ -322,7 +323,7 @@ class InstallationTests(unittest.TestCase):
         self.game = self.root / "game"
         self.target = self.game / "Interface/AddOns"
         self.target.mkdir(parents=True)
-        self.control = installer.Installation(self.game).control
+        self.control = installation.Installation(self.game).control
         self.source = self.root / "package/share/wow-addons/Test"
         self.source.mkdir(parents=True)
         (self.source / "Test.toc").write_text("version one")
@@ -341,7 +342,7 @@ class InstallationTests(unittest.TestCase):
         }
 
     def run_install(self, apply=True):
-        install = installer.Installation(self.game)
+        install = installation.Installation(self.game)
         with install.lock() as locked:
             return locked.reconcile(
                 schemas.Manifest.from_dict(self.manifest), apply=apply
@@ -495,7 +496,7 @@ class InstallationTests(unittest.TestCase):
         self.client_metadata()
         self.run_install()
         (self.game / ".flavor.info").unlink()
-        with installer.Installation(self.game).lock() as locked:
+        with installation.Installation(self.game).lock() as locked:
             locked.recover()
         self.manifest["packages"] = []
         self.run_install()
@@ -508,10 +509,10 @@ class InstallationTests(unittest.TestCase):
         self.assertFalse((self.game / ".nix-addon-manager").exists())
         other = self.root / "other-game"
         (other / "Interface/AddOns").mkdir(parents=True)
-        self.assertNotEqual(self.control, installer.Installation(other).control)
+        self.assertNotEqual(self.control, installation.Installation(other).control)
         alias = self.root / "game-alias"
         alias.symlink_to(self.game)
-        self.assertEqual(self.control, installer.Installation(alias).control)
+        self.assertEqual(self.control, installation.Installation(alias).control)
 
     def test_install_update_and_remove_across_filesystems(self):
         rename = Path.rename
@@ -560,7 +561,7 @@ class InstallationTests(unittest.TestCase):
     def test_rejects_state_home_inside_game(self):
         with patch.dict(os.environ, {"XDG_STATE_HOME": str(self.game / "state")}):
             with self.assertRaisesRegex(ValueError, "outside the game"):
-                installer.Installation(self.game)
+                installation.Installation(self.game)
 
     def test_preview_then_install_and_remove_preserves_unrelated_content(self):
         (self.target / "Other").mkdir()
@@ -604,7 +605,7 @@ class InstallationTests(unittest.TestCase):
         root.symlink_to(self.source)
         old = root.parent / "legacy"
         old.symlink_to(self.root / "missing")
-        install = installer.Installation(self.game)
+        install = installation.Installation(self.game)
         with install.lock() as locked:
             locked.reconcile(
                 schemas.Manifest.from_dict(self.manifest),
@@ -733,14 +734,14 @@ class InstallationTests(unittest.TestCase):
         old_state = (self.control / "state.json").read_text()
         self.manifest["packages"][0]["version"] = "2"
         self.new_version()
-        write = installer.write_json
+        write = installation.write_json
 
         def fail_commit(path, value):
             if path.name == "state.json":
                 raise OSError("interrupted")
             write(path, value)
 
-        with patch.object(installer, "write_json", side_effect=fail_commit):
+        with patch.object(installation, "write_json", side_effect=fail_commit):
             with self.assertRaises(OSError):
                 self.run_install()
         self.assertEqual((self.target / "Test/Test.toc").read_text(), "version one")
@@ -749,23 +750,23 @@ class InstallationTests(unittest.TestCase):
     def test_interrupted_update_can_be_recovered_on_next_run(self):
         self.run_install()
         self.manifest["packages"][0]["version"] = "2"
-        write = installer.write_json
+        write = installation.write_json
 
         def fail_commit(path, value):
             if path.name == "state.json":
                 raise OSError("interrupted")
             write(path, value)
 
-        with patch.object(installer, "write_json", side_effect=fail_commit):
+        with patch.object(installation, "write_json", side_effect=fail_commit):
             with patch.object(
-                installer.LockedInstallation, "recover", side_effect=OSError("killed")
+                installation.LockedInstallation, "recover", side_effect=OSError("killed")
             ):
                 with self.assertRaises(OSError):
                     self.run_install()
 
         with self.assertRaisesRegex(ValueError, "recover"):
             self.run_install()
-        install = installer.Installation(self.game)
+        install = installation.Installation(self.game)
         with install.lock() as locked:
             locked.recover()
             locked.recover()
@@ -777,12 +778,12 @@ class InstallationTests(unittest.TestCase):
         )
 
     def test_concurrent_operation_is_rejected(self):
-        with installer.Installation(self.game).lock():
+        with installation.Installation(self.game).lock():
             with self.assertRaises(ValueError):
                 self.run_install()
 
     def test_lock_is_released_after_exception(self):
-        install = installer.Installation(self.game)
+        install = installation.Installation(self.game)
         with self.assertRaisesRegex(RuntimeError, "interrupted"):
             with install.lock() as locked:
                 raise RuntimeError("interrupted")
@@ -793,7 +794,7 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual(self.run_install(False), {"Test": (None, self.owner)})
 
     def test_operations_are_only_available_on_locked_installation(self):
-        install = installer.Installation(self.game)
+        install = installation.Installation(self.game)
         for name in ("state", "recover", "reconcile"):
             self.assertFalse(hasattr(install, name))
 
@@ -806,7 +807,7 @@ class InstallationTests(unittest.TestCase):
             )
 
     def test_expired_locked_installation_stays_invalid_after_reacquiring(self):
-        install = installer.Installation(self.game)
+        install = installation.Installation(self.game)
         with install.lock() as expired:
             expired.reconcile(schemas.Manifest.from_dict(self.manifest))
 
@@ -828,7 +829,7 @@ class InstallationTests(unittest.TestCase):
             self.assertFalse((self.target / "Test").exists())
 
     def test_class_decorator_guards_new_public_methods(self):
-        @installer.requires_active_lock
+        @installation.requires_active_lock
         class Operations:
             def first(self, value, *, suffix):
                 """Return a value with a suffix."""
@@ -859,14 +860,14 @@ class InstallationTests(unittest.TestCase):
 
     def test_recovery_finishes_committed_transaction(self):
         with patch.object(
-            installer.LockedInstallation,
+            installation.LockedInstallation,
             "_archive_transaction",
             side_effect=OSError("killed"),
         ):
             with self.assertRaises(OSError):
                 self.run_install()
 
-        install = installer.Installation(self.game)
+        install = installation.Installation(self.game)
         with install.lock() as locked:
             locked.recover()
 
@@ -900,7 +901,7 @@ class InstallationTests(unittest.TestCase):
                     "schema": 1,
                     "directories": {
                         name: asdict(owner)
-                        for name, owner in installer.selected_directories(
+                        for name, owner in installation.selected_directories(
                             schemas.Manifest.from_dict(self.manifest)
                         ).items()
                     },
@@ -936,7 +937,7 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual((self.source / "Test.toc").read_text(), "version one")
 
     def test_pending_transaction_blocks_generation_access(self):
-        install = installer.Installation(self.game)
+        install = installation.Installation(self.game)
         with install.lock() as locked:
             install.transaction.mkdir()
 
@@ -949,7 +950,7 @@ class InstallationTests(unittest.TestCase):
         manifest = self.root / "manifest.json"
         manifest.write_text(json.dumps(self.manifest))
         root.symlink_to(manifest)
-        install = installer.Installation(self.game)
+        install = installation.Installation(self.game)
         with install.lock() as locked:
             locked.reconcile(
                 schemas.Manifest.from_dict(self.manifest),

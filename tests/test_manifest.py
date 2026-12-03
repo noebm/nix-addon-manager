@@ -6,7 +6,8 @@ import subprocess
 import tempfile
 import unittest
 
-from installer.main import nix_manifest, selected_directories
+from installer.installation import selected_directories
+from installer.main import nix_manifest
 
 
 @unittest.skipUnless(shutil.which("nix"), "Nix is required")
