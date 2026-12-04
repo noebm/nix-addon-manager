@@ -40,6 +40,9 @@
       checks.${system} = {
         inherit pre-commit-check;
         inherit (packages) installer updater;
+        integration = import ./tests/integration.nix {
+          inherit pkgs nixpkgs git-hooks;
+        };
       };
       devShells.${system}.default = pkgs.mkShell {
         inherit (pre-commit-check) shellHook;

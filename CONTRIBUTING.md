@@ -35,6 +35,12 @@ component packages under `components/`.
 
 ## Validation
 
+Run `nix flake check` for the tool checks and VM-backed integration suites.
+To run only the integration suites, use
+`nix build .#checks.x86_64-linux.integration --no-link -L`.
+The VM preloads its dependencies and runs without downloading test inputs.
+KVM accelerates execution; software emulation is supported when unavailable.
+
 `nix build path:.#<slug> --no-link` builds a package, including untracked files.
 The installed directories should match the declaration, and `git diff --check`
 should pass. Install the built addon in a compatible game client and verify that
