@@ -115,6 +115,7 @@ In a local checkout, use `nix eval --json .#addonList`.
 | GatherMate2 | `gathermate2` | Gathering node tracking on the world map and minimap; WoW Forever 1.60.1 (interface 16001); unfree |
 | GearQuest Forever | `gearquest-forever` | Leveling gear upgrades and hunt tracking; WoW Forever 1.60.1 (interface 16001); unfree |
 | Kill on Sight | `kill-on-sight` | Hostile player and guild tracking with nearby alerts; WoW Forever 1.60.1 (interface 16001) |
+| Layer-Swap | `layer-swap` | One-click layer swapping and hosting; WoW Forever 1.60.1 (interface 16001); unfree |
 | LFG Forever | `lfg-forever` | Dungeon group finder with role, class and level filters; WoW Forever 1.60.1 (interface 16001) |
 | MapUtils | `maputils` | Dungeon maps, travel routes, and world map improvements; WoW Forever 1.60.1 (interface 16001) |
 

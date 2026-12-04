@@ -15,6 +15,7 @@ let
     gathermate2 = self.callPackage ./gathermate2/package.nix { };
     gearquest-forever = self.callPackage ./gearquest-forever/package.nix { };
     kill-on-sight = self.callPackage ./kill-on-sight/package.nix { };
+    layer-swap = self.callPackage ./layer-swap/package.nix { };
     lfg-forever = self.callPackage ./lfg-forever/package.nix { };
     maputils = self.callPackage ./maputils/package.nix { };
     spoken-english = self.callPackage ./spoken-english/package.nix { };
@@ -32,6 +33,7 @@ in
     gathermate2
     gearquest-forever
     kill-on-sight
+    layer-swap
     lfg-forever
     maputils
     spoken-english
