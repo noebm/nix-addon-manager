@@ -30,6 +30,8 @@ class CurseProject(TypedDict):
     id: int
     slug: str
     latestFilesIndexes: NotRequired[list[CurseFileIndex]]
+    name: NotRequired[str]
+    summary: NotRequired[str]
 
 
 def parse_curse_file(value: JSON) -> CurseFile:
@@ -61,6 +63,10 @@ def parse_curse_project(value: JSON) -> CurseProject:
         "id": field(record, "id", int),
         "slug": field(record, "slug", str),
     }
+    if "name" in record:
+        parsed["name"] = field(record, "name", str)
+    if "summary" in record:
+        parsed["summary"] = field(record, "summary", str)
     if "latestFilesIndexes" in record:
         indexes: list[CurseFileIndex] = []
         for index_value in json_list(record["latestFilesIndexes"]):
@@ -129,17 +135,8 @@ def curse_latest(current: CurseFile, project: CurseProject) -> CurseFile:
     return curse_candidate(current, files)
 
 
-def retrieve(url: str, homepage: str | None) -> str:
-    """Find the newest stable file compatible with the pinned file."""
-    match = re.fullmatch(
-        r"https://www.curseforge.com/wow/addons/([^/]+)", homepage or ""
-    )
-    if match is None:
-        raise ValueError(f"Unsupported CurseForge homepage: {homepage}")
-    slug = match[1]
-    file_match = re.search(r"/files/(\d+)/(\d+)/", url)
-    if file_match is None:
-        raise ValueError(f"Unsupported CurseForge source: {url}")
+def find_project(slug: str) -> CurseProject:
+    """Find one project by its exact slug, skipping malformed search results."""
     projects = [
         project
         for project in _api.parsed_entries(
@@ -154,7 +151,34 @@ def retrieve(url: str, homepage: str | None) -> str:
     ]
     if len(projects) != 1:
         raise ValueError(f"Cannot identify CurseForge project {slug}")
-    project = projects[0]
+    return projects[0]
+
+
+def download_url(file: CurseFile) -> str | None:
+    """Resolve an API download URL or construct its CDN fallback."""
+    if file.get("downloadUrl"):
+        return file["downloadUrl"]
+    if not file.get("fileName"):
+        return None
+
+    directory, number = divmod(file["id"], 1000)
+    return f"https://edge.forgecdn.net/files/{directory}/{number}/" + quote(
+        file["fileName"], safe=""
+    )
+
+
+def retrieve(url: str, homepage: str | None) -> str:
+    """Find the newest stable file compatible with the pinned file."""
+    match = re.fullmatch(
+        r"https://www.curseforge.com/wow/addons/([^/]+)", homepage or ""
+    )
+    if match is None:
+        raise ValueError(f"Unsupported CurseForge homepage: {homepage}")
+    slug = match[1]
+    file_match = re.search(r"/files/(\d+)/(\d+)/", url)
+    if file_match is None:
+        raise ValueError(f"Unsupported CurseForge source: {url}")
+    project = find_project(slug)
     file_id = int(file_match[1]) * 1000 + int(file_match[2])
     current = parse_curse_file(
         json_dict(
@@ -164,14 +188,7 @@ def retrieve(url: str, homepage: str | None) -> str:
         ).get("data")
     )
     latest = curse_latest(current, project)
-    candidate = url if latest["id"] == file_id else latest.get("downloadUrl")
-    if not candidate and latest.get("fileName"):
-        # The API can omit downloadUrl for published files. Use the same CDN
-        # layout as pinned sources; the updater still downloads and checks it.
-        directory, number = divmod(latest["id"], 1000)
-        candidate = f"https://edge.forgecdn.net/files/{directory}/{number}/" + quote(
-            latest["fileName"], safe=""
-        )
+    candidate = url if latest["id"] == file_id else download_url(latest)
 
     if not candidate:
         message = (

@@ -39,7 +39,7 @@
       formatter.${system} = pkgs.nixfmt-tree;
       checks.${system} = {
         inherit pre-commit-check;
-        inherit (packages) installer updater;
+        inherit (packages) installer updater generate-addon;
         integration = import ./tests/integration.nix {
           inherit pkgs nixpkgs git-hooks;
         };

@@ -5,10 +5,12 @@
   git,
   makeWrapper,
   stdenvNoCC,
+  program ? "nix-addon-updater",
+  module ? "updater.main",
 }:
 
 stdenvNoCC.mkDerivation {
-  pname = "nix-addon-updater";
+  pname = program;
   version = "0.1.0";
   src = lib.cleanSourceWith {
     src = ../..;
@@ -25,6 +27,7 @@ stdenvNoCC.mkDerivation {
     export GIT_CONFIG_GLOBAL=/dev/null
     export GIT_CONFIG_NOSYSTEM=1
     PYTHONPATH="$PWD:$PWD/tests/updater" python -m unittest test_updater test_updater_logging test_releases test_commit_message
+    PYTHONPATH="$PWD" python -m unittest discover -s tests/generator
 
     runHook postCheck
   '';
@@ -34,8 +37,8 @@ stdenvNoCC.mkDerivation {
 
     mkdir -p "$out/lib/nix-addon-manager/updater" "$out/bin"
     cp -r updater/*.py updater/releases "$out/lib/nix-addon-manager/updater/"
-    makeWrapper ${python3}/bin/python3 "$out/bin/nix-addon-updater" \
-      --add-flags "-m updater.main" \
+    makeWrapper ${python3}/bin/python3 "$out/bin/${program}" \
+      --add-flags "-m ${module}" \
       --prefix PYTHONPATH : "$out/lib/nix-addon-manager" \
       --prefix PATH : ${lib.makeBinPath [ nix ]}
 
@@ -43,8 +46,8 @@ stdenvNoCC.mkDerivation {
   '';
 
   meta = {
-    description = "Discover and validate pinned World of Warcraft addon updates";
-    mainProgram = "nix-addon-updater";
+    description = "Generate and update pinned World of Warcraft addon packages";
+    mainProgram = program;
     platforms = lib.platforms.linux;
   };
 }

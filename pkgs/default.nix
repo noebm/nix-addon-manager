@@ -6,6 +6,10 @@ in
 {
   addon-catalog = addonCatalog;
   updater = pkgs.callPackage ./updater/package.nix { };
+  generate-addon = pkgs.callPackage ./updater/package.nix {
+    program = "nix-addon-generate";
+    module = "updater.generate";
+  };
   installer = pkgs.runCommand installer.name {
     nativeBuildInputs = [ pkgs.makeWrapper ];
     inherit (installer) meta;

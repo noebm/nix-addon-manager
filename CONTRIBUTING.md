@@ -33,6 +33,21 @@ packages), and `meta`. The builder combines the components' `addonDirectories`
 and `srcs`; compatibility remains on each component. Keep separately pinned
 component packages under `components/`.
 
+### Generate a CurseForge package
+
+With `CURSEFORGE_API_KEY` set, generate a package from a project or specific file link:
+
+```sh
+nix run .#generate-addon -- https://www.curseforge.com/wow/addons/example \
+  --flavor forever --interface 16001 --output addons/example/package.nix
+```
+
+Project links select the newest stable release across game variants; use a
+`/files/<id>` link for a specific release. Review the metadata and license
+(defaults to `unfree`) and add the export and README entry described above.
+Missing output directories are created automatically; existing files are never
+overwritten. Run `nix fmt` to format it.
+
 ## Validation
 
 Run `nix flake check` for the tool checks and VM-backed integration suites.
