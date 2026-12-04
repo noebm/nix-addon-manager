@@ -14,6 +14,8 @@ let
     forever-trinket-menu = self.callPackage ./forever-trinket-menu/package.nix { };
     gathermate2 = self.callPackage ./gathermate2/package.nix { };
     gearquest-forever = self.callPackage ./gearquest-forever/package.nix { };
+    goonberg-data = self.callPackage ./goonberg-data/package.nix { };
+    goonberg-terminal = self.callPackage ./goonberg-terminal/package.nix { };
     kill-on-sight = self.callPackage ./kill-on-sight/package.nix { };
     layer-swap = self.callPackage ./layer-swap/package.nix { };
     lfg-forever = self.callPackage ./lfg-forever/package.nix { };
@@ -32,6 +34,8 @@ in
     forever-trinket-menu
     gathermate2
     gearquest-forever
+    goonberg-data
+    goonberg-terminal
     kill-on-sight
     layer-swap
     lfg-forever
