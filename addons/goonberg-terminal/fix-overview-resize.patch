@@ -1,0 +1,35 @@
+--- a/GoonbergTerminal/UI/CraftOverview.lua
++++ b/GoonbergTerminal/UI/CraftOverview.lua
+@@ -116,13 +116,6 @@
+   }
+   cards[1]:SetPoint("TOPLEFT", 16, 0)
+   for i = 2, 5 do cards[i]:SetPoint("TOPLEFT", cards[i - 1], "TOPRIGHT", 12, 0) end
+-  f:SetScript("OnSizeChanged", function(self, w)
+-    local each = (w - 32 - 48) / 5
+-    for i = 1, 5 do cards[i]:SetWidth(each) end
+-    local half = (w - 32 - 12) / 2
+-    self.chartBox:SetWidth(half)
+-    self.up:SetWidth(half)
+-  end)
+   f.cards = cards
+ 
+   -- margin chart (14 days)
+@@ -246,6 +239,18 @@
+     box:SetScript("OnSizeChanged", function(self) if self.list then fillMovers(self, self.list) end end)
+   end
+   f.up, f.down = up, down
++
++  -- Layout queries can trigger OnSizeChanged while children are being built.
++  local function resize(self, w)
++    local each = (w - 32 - 48) / 5
++    for i = 1, 5 do cards[i]:SetWidth(each) end
++    local half = (w - 32 - 12) / 2
++    self.chartBox:SetWidth(half)
++    self.up:SetWidth(half)
++  end
++  f:SetScript("OnSizeChanged", resize)
++  resize(f, f:GetWidth())
++
+   return f
+ end
+ 

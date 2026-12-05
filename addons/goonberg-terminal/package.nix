@@ -15,6 +15,10 @@ mkAddon {
     })
   ];
 
+  postInstall = ''
+    patch -d "$out/share/wow-addons" -p1 < ${./fix-overview-resize.patch}
+  '';
+
   addonDirectories = [
     "GoonbergShare"
     "GoonbergTerminal"
