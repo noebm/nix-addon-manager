@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "books-on-map-forever";
-  version = "2.4.3";
+  version = "2.4.5";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/9829/989/Books_on_map_Foreverv2.4.3.zip";
-      hash = "sha256-UdHjlfIw96Xy9M+wex9F8WsP/3DpfmnWepSjAO4xVMQ=";
+      url = "https://edge.forgecdn.net/files/10048/151/Books_on_map_Foreverv2.4.5.zip";
+      hash = "sha256-4cIRpDua4QDtoA5/Mw4igCGgWMETmBYS2I2konWbvb0=";
     })
   ];
 

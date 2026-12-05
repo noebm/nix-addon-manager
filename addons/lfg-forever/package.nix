@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "lfg-forever";
-  version = "2.11.0";
+  version = "2.12.0";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/9975/802/LFGForever.zip";
-      hash = "sha256-xranbz8NamcsFXLwd1+0J3Vwu0kNUUSdUVqg2X4G8dw=";
+      url = "https://edge.forgecdn.net/files/10045/351/LFGForever.zip";
+      hash = "sha256-0fIq1GTbsjVDIRcDELragt4kT+xLHMlYEvx08QJPp9g=";
     })
   ];
 
