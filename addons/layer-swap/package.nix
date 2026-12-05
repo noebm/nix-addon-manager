@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "layer-swap";
-  version = "1.14.71";
+  version = "1.14.72";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10038/518/LayerSwap-1.14.71.zip";
-      hash = "sha256-xaybSdWbOafvvEG5ziY6Hu5rcSwRKheg09Wn+BZcuyE=";
+      url = "https://edge.forgecdn.net/files/10054/217/LayerSwap-1.14.72.zip";
+      hash = "sha256-WTgfx4zxwMewZcxRBJ9O1GVe6fOXTi/abBmJSkCx80s=";
     })
   ];
 
