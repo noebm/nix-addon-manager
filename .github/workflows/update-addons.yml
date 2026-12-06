@@ -43,6 +43,8 @@ jobs:
         run: nix build .#updater --out-link "$RUNNER_TEMP/addon-updater"
 
       - name: Update and build addon packages
+        id: update
+        continue-on-error: true
         env:
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -64,3 +66,11 @@ jobs:
           python3 -m updater.commit_message > "$RUNNER_TEMP/addon-commit-message"
           git commit --file "$RUNNER_TEMP/addon-commit-message"
           git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"
+
+      - name: Report skipped addon updates
+        # Fail after committing successful updates so GitHub's failure email
+        # notifications can report skipped addons; warnings alone do not trigger them.
+        if: steps.update.outcome == 'failure'
+        run: |
+          echo '::error::Some addon updates failed. Successful updates were committed; see the updater warnings for skipped packages.'
+          exit 1

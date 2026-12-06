@@ -7,8 +7,8 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
-from updater.log import configure_logging, logger
 from updater import main as updater
+from updater.log import configure_logging, logger
 from updater.releases import _api, curseforge, github
 
 
@@ -493,6 +493,119 @@ class DownloadTests(unittest.TestCase):
 
 
 class UpdateTests(unittest.TestCase):
+    def test_addon_update_string_contains_component_diffs(self):
+        first = Path("addons/bundle/components/first/package.nix")
+        second = Path("addons/bundle/components/second/package.nix")
+        proposal = updater.AddonUpdate(
+            originals={first: "old first\n", second: "old second\n"},
+            proposals={first: "new first\n", second: "new second\n"},
+        )
+
+        self.assertEqual(
+            str(proposal),
+            f"--- {first}\n+++ {first}\n@@ -1 +1 @@\n-old first\n+new first\n"
+            f"--- {second}\n+++ {second}\n@@ -1 +1 @@\n-old second\n+new second\n",
+        )
+
+    def test_preview_prints_one_summary_for_multiple_addons(self):
+        for changed in (True, False):
+            with self.subTest(changed=changed), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                for name in ("first", "second"):
+                    package = root / "addons" / name / "package.nix"
+                    package.parent.mkdir(parents=True)
+                    package.write_text("old\n")
+
+                with (
+                    patch.object(
+                        updater, "propose",
+                        return_value=("new\n" if changed else "old\n", []),
+                    ),
+                    patch("sys.stdout", new_callable=io.StringIO) as output,
+                ):
+                    updater.update(root, ["first", "second"])
+
+                summary = "Preview only;" if changed else "No addon updates proposed"
+                self.assertEqual(output.getvalue().count(summary), 1)
+
+    def test_checked_update_does_not_write_pins_until_applied(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            package = root / "addons/test/package.nix"
+            package.parent.mkdir(parents=True)
+            package.write_text("old\n")
+
+            with (
+                patch.object(updater, "propose", return_value=("new\n", [])),
+                patch.object(updater.subprocess, "run") as build,
+            ):
+                addon_update = updater.check_addon(
+                    root, "test", updater.releases.Retriever()
+                )
+
+                build.assert_not_called()
+                self.assertEqual(package.read_text(), "old\n")
+                self.assertIsNotNone(addon_update)
+                updater.apply_update(root, "test", addon_update)
+
+            build.assert_called_once()
+            self.assertEqual(package.read_text(), "new\n")
+
+    def test_failed_bundle_keeps_all_component_pins(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            components = root / "addons/bundle/components"
+            for name in ("first", "second"):
+                package = components / name / "package.nix"
+                package.parent.mkdir(parents=True)
+                package.write_text("old\n")
+
+            with (
+                patch.object(
+                    updater, "propose",
+                    side_effect=[("new\n", []), ValueError("invalid component")],
+                ),
+                patch.object(updater.subprocess, "run") as build,
+                self.assertRaisesRegex(ValueError, "bundle.*invalid component"),
+            ):
+                updater.update(root, ["bundle"], apply=True)
+
+            build.assert_not_called()
+            for package in components.glob("*/package.nix"):
+                self.assertEqual(package.read_text(), "old\n")
+
+    def test_failed_addon_does_not_block_other_updates(self):
+        import subprocess
+
+        for failure in (ValueError("invalid release"), subprocess.CalledProcessError(1, "nix")):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                for name in ("broken", "healthy"):
+                    package = root / "addons" / name / "package.nix"
+                    package.parent.mkdir(parents=True)
+                    package.write_text("old\n")
+
+                def propose(name, original, retriever, failure=failure):
+                    if name == "broken" and isinstance(failure, ValueError):
+                        raise failure
+                    return "new\n", []
+
+                def build(command, failure=failure, **kwargs):
+                    if command[-1].endswith("#broken"):
+                        raise failure
+
+                with (
+                    patch.object(updater, "propose", side_effect=propose),
+                    patch.object(updater.subprocess, "run", side_effect=build),
+                    self.assertLogs(logger, level="WARNING") as warnings,
+                    self.assertRaisesRegex(ValueError, "broken"),
+                ):
+                    updater.update(root, ["broken", "healthy"], apply=True)
+
+                self.assertEqual((root / "addons/broken/package.nix").read_text(), "old\n")
+                self.assertEqual((root / "addons/healthy/package.nix").read_text(), "new\n")
+                self.assertIn("broken", warnings.output[0])
+
     def test_preview_preserves_files_and_failed_build_preserves_pins(self):
         import subprocess
 
@@ -511,7 +624,7 @@ class UpdateTests(unittest.TestCase):
                         "run",
                         side_effect=subprocess.CalledProcessError(1, "nix"),
                     ),
-                    self.assertRaises(subprocess.CalledProcessError),
+                    self.assertRaisesRegex(ValueError, "test"),
                 ):
                     updater.update(root, ["test"], apply=True)
                 self.assertEqual(package.read_text(), original)
@@ -548,6 +661,15 @@ class UpdateTests(unittest.TestCase):
                         updater.subprocess, "run", return_value=prefetched
                     ) as run,
                 ):
+                    if addon == "Test":
+                        updater.update(root, ["test"], apply=False)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "directories changed"):
+                            updater.update(root, ["test"], apply=False)
+                    self.assertEqual(run.call_count, 1)
+                    self.assertEqual(package.read_text(), "old\n")
+                    run.reset_mock()
+
                     if addon == "Test":
                         updater.update(root, ["test"], apply=True)
                         self.assertEqual(run.call_count, 2)

@@ -380,47 +380,113 @@ def nix_string(value: str) -> str:
     return json.dumps(value).replace("${", "\\${")
 
 
+@dataclass
+class AddonUpdate:
+    originals: dict[Path, str]
+    proposals: dict[Path, str]
+
+    def __str__(self) -> str:
+        return "".join(
+            line
+            for path, proposal in self.proposals.items()
+            for line in difflib.unified_diff(
+                self.originals[path].splitlines(True),
+                proposal.splitlines(True),
+                fromfile=str(path),
+                tofile=str(path),
+            )
+        )
+
+
 def update(repository: Path, names: list[str], *, apply: bool = False) -> None:
-    originals = {}
-    proposals = {}
-    build_names = set()
+    """Update addons independently; raise ValueError after reporting any failures."""
     retriever = releases.Retriever()
-    pending_validation = []
+    failures: list[str] = []
+    changed = False
 
     for name in dict.fromkeys(names):
-        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
-            raise ValueError(f"Invalid addon name: {name}")
-        package = repository / "addons" / name / "package.nix"
-        components = sorted(package.parent.glob("components/*/package.nix"))
-        for path in components or [package]:
-            label = f"{name}/{path.parent.name}" if components else name
-            original = path.read_text()
-            proposal, validations = propose(label, original, retriever)
-            pending_validation.extend(validations)
+        try:
+            addon_update = check_addon(repository, name, retriever)
+            if addon_update is None:
+                continue
 
-            if proposal != original:
-                relative = path.relative_to(repository)
-                originals[relative] = original
-                proposals[relative] = proposal
-                build_names.add(name)
-                print(
-                    "".join(
-                        difflib.unified_diff(
-                            original.splitlines(True),
-                            proposal.splitlines(True),
-                            fromfile=str(path),
-                            tofile=str(path),
-                        )
-                    ),
-                    end="",
-                )
-    if not proposals:
+            print(addon_update, end="")
+
+            if apply:
+                apply_update(repository, name, addon_update)
+            changed = True
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            zipfile.BadZipFile,
+            subprocess.CalledProcessError,
+        ) as error:
+            logger.warning("%s: update skipped: %s", name, error)
+            failures.append(f"{name}: {error}")
+
+    if changed:
+        if apply:
+            print(
+                "Pins updated; review the diff, then run the installer to apply them to the game"
+            )
+        else:
+            print("Preview only; pass --apply to build and write pins")
+    elif not failures:
         print("No addon updates proposed")
-        return
-    if not apply:
-        print("Preview only; pass --apply to build and write pins")
-        return
 
+    if failures:
+        raise ValueError("Some addon updates failed: " + "; ".join(failures))
+
+
+def check_addon(
+    repository: Path, name: str, retriever: releases.Retriever
+) -> AddonUpdate | None:
+    """Propose an update and fully validate its archives.
+
+    Discovery, archive validation, and filesystem errors propagate to the
+    caller; no update is returned when any check fails.
+    """
+    addon_update, pending_validation = _propose_update(repository, name, retriever)
+    if not addon_update.proposals:
+        return None
+
+    _validate_update(pending_validation)
+    return addon_update
+
+
+def _propose_update(
+    repository: Path, name: str, retriever: releases.Retriever
+) -> tuple[AddonUpdate, list[PendingValidation]]:
+    """Collect proposed pins and pending archive checks for an addon.
+
+    Discovery and filesystem errors propagate to the caller.
+    """
+    originals = {}
+    proposals = {}
+    pending_validation = []
+
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
+        raise ValueError(f"Invalid addon name: {name}")
+    package = repository / "addons" / name / "package.nix"
+    components = sorted(package.parent.glob("components/*/package.nix"))
+    for path in components or [package]:
+        label = f"{name}/{path.parent.name}" if components else name
+        original = path.read_text()
+        proposal, validations = propose(label, original, retriever)
+        pending_validation.extend(validations)
+
+        if proposal != original:
+            relative = path.relative_to(repository)
+            originals[relative] = original
+            proposals[relative] = proposal
+
+    return AddonUpdate(originals, proposals), pending_validation
+
+
+def _validate_update(pending_validation: list[PendingValidation]) -> None:
+    """Prefetch pinned archives and validate contents; errors propagate to the caller."""
     for validation in pending_validation:
         result = subprocess.run(
             [
@@ -444,6 +510,12 @@ def update(repository: Path, names: list[str], *, apply: bool = False) -> None:
                 f"Addon directories changed: expected {sorted(validation.directories)}, got {sorted(directories)}"
             )
 
+
+def _build_update(repository: Path, name: str, addon_update: AddonUpdate) -> None:
+    """Build proposed pins in a temporary checkout without modifying the repository.
+
+    Filesystem and build errors propagate to the caller.
+    """
     with tempfile.TemporaryDirectory(prefix="nix-addon-update-") as directory:
         staged = Path(directory) / "repository"
         shutil.copytree(
@@ -451,7 +523,7 @@ def update(repository: Path, names: list[str], *, apply: bool = False) -> None:
             staged,
             ignore=shutil.ignore_patterns(".git", "__pycache__", "result", "result-*"),
         )
-        for relative, proposal in proposals.items():
+        for relative, proposal in addon_update.proposals.items():
             (staged / relative).write_text(proposal)
         subprocess.run(
             [
@@ -460,17 +532,32 @@ def update(repository: Path, names: list[str], *, apply: bool = False) -> None:
                 "--quiet",
                 "--no-link",
                 "--no-write-lock-file",
-                *[f"path:{staged}#{name}" for name in sorted(build_names)],
+                f"path:{staged}#{name}",
             ],
             check=True,
         )
 
-    for relative, original in originals.items():
+
+def apply_update(repository: Path, name: str, addon_update: AddonUpdate) -> None:
+    """Build proposed pins before writing them, rejecting concurrent edits.
+
+    Raises:
+        ValueError: A package changed since the update was proposed.
+        OSError: Reading or writing package files failed.
+        subprocess.CalledProcessError: The proposed addon failed to build.
+    """
+    _build_update(repository, name, addon_update)
+    _write_update(repository, addon_update)
+
+
+def _write_update(repository: Path, addon_update: AddonUpdate) -> None:
+    """Write pins, raising ValueError on concurrent edits or OSError on I/O failure."""
+    for relative, original in addon_update.originals.items():
         if (repository / relative).read_text() != original:
             raise ValueError(
                 f"Package {relative} changed during validation; run the updater again"
             )
-    for relative, proposal in proposals.items():
+    for relative, proposal in addon_update.proposals.items():
         path = repository / relative
         with tempfile.NamedTemporaryFile(
             mode="w", dir=path.parent, delete=False
@@ -484,9 +571,6 @@ def update(repository: Path, names: list[str], *, apply: bool = False) -> None:
                 os.replace(temporary, path)
             finally:
                 temporary.unlink(missing_ok=True)
-    print(
-        "Pins updated; review the diff, then run the installer to apply them to the game"
-    )
 
 
 def main() -> None:
