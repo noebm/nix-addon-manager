@@ -11,6 +11,7 @@ let
     dungeonjournal = self.callPackage ./dungeonjournal/package.nix { };
     faster-loot = self.callPackage ./faster-loot/package.nix { };
     forever-leveling-bis = self.callPackage ./forever-leveling-bis/package.nix { };
+    forever-loot-sparkles = self.callPackage ./forever-loot-sparkles/package.nix { };
     forever-trinket-menu = self.callPackage ./forever-trinket-menu/package.nix { };
     gathermate2 = self.callPackage ./gathermate2/package.nix { };
     gearquest-forever = self.callPackage ./gearquest-forever/package.nix { };
@@ -31,6 +32,7 @@ in
     dungeonjournal
     faster-loot
     forever-leveling-bis
+    forever-loot-sparkles
     forever-trinket-menu
     gathermate2
     gearquest-forever
