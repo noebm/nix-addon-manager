@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "goonberg-terminal";
-  version = "0.67.0";
+  version = "0.67.1";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10075/661/GoonbergTerminal-0.67.0.zip";
-      hash = "sha256-nbx3QXPZThOhsNnjfnEfpLUcEkIpKoYL7FPllJu6TfE=";
+      url = "https://edge.forgecdn.net/files/10090/528/GoonbergTerminal-0.67.1.zip";
+      hash = "sha256-fPRw11debk2Hn2D+vdFx4MON5p0hK5s6NuaAktJAPGw=";
     })
   ];
 
