@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "goonberg-terminal";
-  version = "0.65.0";
+  version = "0.67.0";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10066/650/GoonbergTerminal-0.65.0.zip";
-      hash = "sha256-pvw9M/CDtlJxVhZzLsmr3siy2FjP1DrA2v07UE5JCKw=";
+      url = "https://edge.forgecdn.net/files/10075/661/GoonbergTerminal-0.67.0.zip";
+      hash = "sha256-nbx3QXPZThOhsNnjfnEfpLUcEkIpKoYL7FPllJu6TfE=";
     })
   ];
 
@@ -20,9 +20,13 @@ mkAddon {
   '';
 
   addonDirectories = [
-    "GoonbergShare"
-    "GoonbergTerminal"
-  ];
+      "GoonbergShare"
+      "GoonbergTerminal"
+      "GoonbergTerminal_Seed"
+      "GoonbergTerminal_deDE"
+      "GoonbergTerminal_esES"
+      "GoonbergTerminal_zhCN"
+    ];
   gameCompatibility = {
     flavor = "forever";
     interface = 16001;
