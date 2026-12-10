@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "angleur";
-  version = "Angleur Forever 2.9.83";
+  version = "Angleur Forever 2.9.85";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/9967/589/Angleur-2.9.83.zip";
-      hash = "sha256-ni7vTS3Yme1KBoz8b7DYGyU9k2rYJ4AfBK6ivtKejGo=";
+      url = "https://edge.forgecdn.net/files/10174/49/Angleur-2.9.85.zip";
+      hash = "sha256-alrmVgtbie7vYuKjAUIffChSMRXBEcWUmzqa/ivS0cg=";
     })
   ];
 
