@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "forever-leveling-bis";
-  version = "1.15.1";
+  version = "1.16.0";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10194/915/ForeverLevelingBiS-v1.15.1-forever.zip";
-      hash = "sha256-Hw88mL0NT35+0P8PCTyfdWx4DjN6wh8qQfPBNCi17aQ=";
+      url = "https://edge.forgecdn.net/files/10211/488/ForeverLevelingBiS-v1.16.0-forever.zip";
+      hash = "sha256-FKfCpnS+Ue8QUKp7uXPeV2lycOLNHue1uTUxbwvT+ss=";
     })
   ];
 

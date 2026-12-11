@@ -7,12 +7,12 @@
 
 mkAddon {
   pname = "atlasloot-classic-forever";
-  version = "1.6.5";
+  version = "1.6.6";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10181/90/AtlasLoot-Classic-Forever-1.6.5-101226-16001.zip";
-      hash = "sha256-95tWOgVH0qdiBE5dF+joe2fmkgGzPDVN7MkUKUnxg1s=";
+      url = "https://edge.forgecdn.net/files/10207/465/AtlasLoot-Classic-Forever-1.6.6-111226-16001.zip";
+      hash = "sha256-/ir3AogLnYbFRfyxkHsJ7T4KaD4HR4Rp4GMYuHRtpak=";
     })
   ];
 
@@ -21,16 +21,17 @@ mkAddon {
   nativeBuildInputs = [ libarchive ];
 
   addonDirectories = [
-    "AtlasBIStooltips"
-    "AtlasLootClassic"
-    "AtlasLootClassic_Collections"
-    "AtlasLootClassic_Crafting"
-    "AtlasLootClassic_Data"
-    "AtlasLootClassic_DungeonsAndRaids"
-    "AtlasLootClassic_Factions"
-    "AtlasLootClassic_Options"
-    "AtlasLootClassic_PvP"
-  ];
+      "AtlasBIStooltips"
+      "AtlasLootClassic"
+      "AtlasLootClassic_BiS"
+      "AtlasLootClassic_Collections"
+      "AtlasLootClassic_Crafting"
+      "AtlasLootClassic_Data"
+      "AtlasLootClassic_DungeonsAndRaids"
+      "AtlasLootClassic_Factions"
+      "AtlasLootClassic_Options"
+      "AtlasLootClassic_PvP"
+    ];
   gameCompatibility = {
     flavor = "forever";
     interface = 16001;
