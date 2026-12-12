@@ -7,12 +7,12 @@
 
 mkAddon {
   pname = "atlasloot-classic-forever";
-  version = "1.6.6";
+  version = "1.6.7";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10207/465/AtlasLoot-Classic-Forever-1.6.6-111226-16001.zip";
-      hash = "sha256-/ir3AogLnYbFRfyxkHsJ7T4KaD4HR4Rp4GMYuHRtpak=";
+      url = "https://edge.forgecdn.net/files/10233/268/AtlasLoot-Classic-Forever-1.6.7-121226-16001.zip";
+      hash = "sha256-BZg4EqWjpTz+sS6z9MjxF5VsC7wQJQwhULnY/2bZFNU=";
     })
   ];
 
