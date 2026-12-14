@@ -1,9 +1,10 @@
 """Dataclass schemas and validation for installer JSON documents."""
 
 from dataclasses import dataclass, field
-from enum import StrEnum
 from pathlib import Path
 from typing import Any, Self
+
+from addon_manager.client import Client
 
 
 def directory_name(name):
@@ -22,43 +23,6 @@ class DownloadSource:
     url: str
     hash: str
     hashAlgorithm: str
-
-
-class GameFlavor(StrEnum):
-    """Supported game client flavors."""
-
-    RETAIL = "retail"
-    CLASSIC = "classic"
-    CLASSIC_ERA = "classic-era"
-    FOREVER = "forever"
-
-    @classmethod
-    def from_product(cls, product: str, major: int, minor: int) -> "GameFlavor | None":
-        """Resolve a Blizzard product and version, or return None if unsupported."""
-        # The beta product slot can be reused for other Classic releases.
-        if product == "wow_classic_beta" and (major, minor) == (1, 60):
-            return cls.FOREVER
-
-        return _PRODUCT_FLAVORS.get(product)
-
-
-_PRODUCT_FLAVORS: dict[str, GameFlavor] = {
-    "wow": GameFlavor.RETAIL,
-    "wow_classic": GameFlavor.CLASSIC,
-    "wow_classic_era": GameFlavor.CLASSIC_ERA,
-    "wowf": GameFlavor.FOREVER,
-}
-
-
-@dataclass
-class GameCompatibility:
-    """Game flavor and numeric addon interface version."""
-
-    flavor: GameFlavor
-    interface: int
-
-    def __post_init__(self):
-        self.flavor = GameFlavor(self.flavor)
 
 
 @dataclass
@@ -82,7 +46,7 @@ class ManifestPackage:
     version: str
     path: str
     directories: list[str]
-    compatibility: GameCompatibility | None = None
+    compatibility: Client | None = None
     sources: list[DownloadSource] = field(default_factory=list)
 
     @classmethod
@@ -90,7 +54,7 @@ class ManifestPackage:
         data = dict(value)
         compatibility = data.get("compatibility")
         data["compatibility"] = (
-            GameCompatibility(**compatibility) if compatibility is not None else None
+            Client(**compatibility) if compatibility is not None else None
         )
         data["sources"] = [
             DownloadSource(**source) for source in data.get("sources", [])

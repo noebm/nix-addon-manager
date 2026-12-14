@@ -25,7 +25,6 @@ mkAddon {
     flavor = "forever";
     interface = 16001;
   };
-  passthru.versionToc = "GatherMate2/GatherMate2.toc";
 
   meta = {
     displayName = "GatherMate2";

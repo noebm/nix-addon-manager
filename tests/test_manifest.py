@@ -105,6 +105,25 @@ class ManifestTests(unittest.TestCase):
         self.assertIn('installation.gamePath = "/path/to/WoW/_forever_";', result.stderr)
         self.assertIn("installation.addons = [", result.stderr)
 
+    def test_unrelated_configuration_is_rejected(self) -> None:
+        repository = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            configuration = Path(directory) / "unrelated.nix"
+            configuration.write_text("{ ... }: { unrelated = true; }")
+            result = subprocess.run(
+                [
+                    "nix", "eval", "--impure", "--json", "--file",
+                    str(repository / "lib/manifest.nix"),
+                    "--argstr", "addonCatalog", str(self.catalog),
+                    "--argstr", "installationFile", str(configuration),
+                    "preview",
+                ],
+                text=True, capture_output=True,
+            )
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("The option `unrelated' does not exist", result.stderr)
+
     def test_root_options_are_rejected(self) -> None:
         repository = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as directory:

@@ -16,7 +16,7 @@ mkAddon {
     })
   ];
 
-  passthru.versionToc = "AtlasLootClassic/AtlasLootClassic.toc";
+  passthru.mainAddon = "AtlasLootClassic";
 
   nativeBuildInputs = [ libarchive ];
 

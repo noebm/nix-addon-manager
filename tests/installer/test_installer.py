@@ -10,6 +10,8 @@ import unittest
 import zipfile
 from unittest.mock import patch
 
+from addon_manager.client import Client, GameFlavor
+
 from installer import main as installer
 from installer import installation
 from installer import schemas
@@ -50,20 +52,20 @@ class PlanTests(unittest.TestCase):
 class SchemaTests(unittest.TestCase):
     def test_game_flavor_from_product(self):
         for product, version, expected in (
-            ("wow", (12, 0), schemas.GameFlavor.RETAIL),
-            ("wow_classic", (5, 5), schemas.GameFlavor.CLASSIC),
-            ("wow_classic_era", (1, 15), schemas.GameFlavor.CLASSIC_ERA),
-            ("wowf", (1, 60), schemas.GameFlavor.FOREVER),
-            ("wow_classic_beta", (1, 60), schemas.GameFlavor.FOREVER),
+            ("wow", (12, 0), GameFlavor.RETAIL),
+            ("wow_classic", (5, 5), GameFlavor.CLASSIC),
+            ("wow_classic_era", (1, 15), GameFlavor.CLASSIC_ERA),
+            ("wowf", (1, 60), GameFlavor.FOREVER),
+            ("wow_classic_beta", (1, 60), GameFlavor.FOREVER),
         ):
             with self.subTest(product=product):
                 self.assertIs(
-                    schemas.GameFlavor.from_product(product, *version), expected
+                    GameFlavor.from_product(product, *version), expected
                 )
 
         for product in ("unknown", "wow_classic_beta"):
             with self.subTest(product=product):
-                self.assertIsNone(schemas.GameFlavor.from_product(product, 5, 5))
+                self.assertIsNone(GameFlavor.from_product(product, 5, 5))
 
     def test_manifest_requires_nonempty_game_path(self):
         for value in (None, "", 123):
@@ -95,14 +97,14 @@ class SchemaTests(unittest.TestCase):
             ],
         }
         manifest = schemas.Manifest.from_dict(data)
-        self.assertIs(manifest.packages[0].compatibility.flavor, schemas.GameFlavor.FOREVER)
+        self.assertIs(manifest.packages[0].compatibility.flavor, GameFlavor.FOREVER)
         self.assertEqual(manifest.packages[0].compatibility.interface, 16001)
         self.assertEqual(manifest.packages[0].sources[0].hashAlgorithm, "sha256")
         self.assertEqual(asdict(manifest), data)
 
     def test_compatibility_has_one_numeric_version(self):
-        compatibility = schemas.GameCompatibility(
-            flavor=schemas.GameFlavor.FOREVER, interface=16001
+        compatibility = Client(
+            flavor=GameFlavor.FOREVER, interface=16001
         )
         self.assertEqual(
             asdict(compatibility), {"flavor": "forever", "interface": 16001}
@@ -368,7 +370,7 @@ class InstallationTests(unittest.TestCase):
         for parent in (True, False):
             with self.subTest(parent=parent):
                 self.client_metadata(parent=parent)
-                self.assertIs(detect_client(self.game).flavor, schemas.GameFlavor.FOREVER)
+                self.assertIs(detect_client(self.game).flavor, GameFlavor.FOREVER)
                 self.run_install(False)
                 self.run_install()
         self.assertEqual((self.target / "Test/Test.toc").read_text(), "version one")

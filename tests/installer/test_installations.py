@@ -1,5 +1,6 @@
 import os
 import shutil
+import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -198,16 +199,21 @@ class InstallationsTests(unittest.TestCase):
         self.assertIn("Recovery complete", self.cli("recover", self.game))
         self.assertFalse(installation.transaction.exists())
 
-    @unittest.skipUnless(shutil.which("nix"), "Nix is required")
-    def test_recover_rejects_nix_file_without_addon_configuration(self):
+    def test_recover_rejects_configuration_evaluation_failure(self):
         config = self.root / "unrelated.nix"
         config.write_text("{ ... }: { unrelated = true; }")
         errors = StringIO()
-        with redirect_stderr(errors), self.assertRaises(SystemExit) as failure:
+        evaluation_error = subprocess.CalledProcessError(1, ["nix", "eval"])
+        with (
+            patch.object(installer, "nix_manifest", side_effect=evaluation_error) as evaluate,
+            redirect_stderr(errors),
+            self.assertRaises(SystemExit) as failure,
+        ):
             self.cli("recover", config)
 
+        evaluate.assert_called_once_with(Path("/catalog.nix"), config)
         self.assertEqual(failure.exception.code, 1)
-        self.assertIn("error:", errors.getvalue())
+        self.assertIn(str(evaluation_error), errors.getvalue())
         self.assertFalse((self.root / "state").exists())
 
     def test_recover_rejects_missing_target(self):

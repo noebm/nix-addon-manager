@@ -15,15 +15,18 @@ Archive packages use `mkAddon` with the following data:
 | `addonDirectories` | Every shipped addon directory, including bundled modules. |
 | `gameCompatibility.flavor` | `"forever"` for WoW Forever. |
 | `gameCompatibility.interface` | Interface version from the archive TOCs. |
-| `passthru.versionToc` | Optional archive path of the main TOC for version discovery. |
 | `meta.displayName` | Human-readable name for exported addons. |
 | `meta.description` | Brief description of the addon. |
 | `meta.homepage` | Canonical upstream project URL. |
 | `meta.license` | Upstream license; `lib.licenses.unfree` for All Rights Reserved. |
 
-Omit `gameCompatibility` when no restriction is declared. Set `passthru.versionToc`
-when bundled addons have independent versions. Archives with backslash paths need
-a custom `installPhase` that normalizes them to forward slashes.
+Omit `gameCompatibility` when no restriction is declared. The updater selects
+TOCs automatically. If bundled addons have different versions, set
+`passthru.mainAddon` to the directory supplying the package version, or pass
+`--main-addon` to the generator.
+
+Archives with backslash paths need a custom `installPhase` that normalizes them
+to forward slashes.
 
 Fixed bundles use `mkAddonBundle` with `pname`, `version`, `paths` (the component
 packages), and `meta`. The builder combines the components' `addonDirectories`

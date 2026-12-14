@@ -72,12 +72,14 @@ class GeneratorTests(unittest.TestCase):
             "https://www.curseforge.com/wow/addons/example/files/1234",
             interface=16001,
             flavor="forever",
+            main_addon="Example",
         )
         self.assertIn('version = "1.2";', result)
         self.assertIn("https://edge.forgecdn.net/files/1/234/Example.zip", result)
         self.assertIn('displayName = "Example \\${name}";', result)
         self.assertIn('addonDirectories = [ "Example" "Example_Config" ];', result)
         self.assertIn("interface = 16001;", result)
+        self.assertIn('passthru.mainAddon = "Example";', result)
 
         project = pages.return_value[0]
         release = request.return_value["data"]

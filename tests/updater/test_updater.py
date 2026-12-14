@@ -271,6 +271,27 @@ class ArchiveTests(unittest.TestCase):
             ({"Angleur"}, "Forever 2"),
         )
 
+    def test_gathermate_version_is_discovered_without_package_hints(self):
+        entries = {
+            "GatherMate2/GatherMate2.toc": "## Interface: 16001,120107\n## Version: 1.52.7\n",
+            "GatherMate2Storage_Midnight/GatherMate2Storage_Midnight.toc": "## Interface: 120107\n## AllowLoadGameType: standard\n## Version: 1.52.7\n",
+        }
+        self.assertEqual(
+            updater.validate_archive(
+                self.archive(entries),
+                16001,
+            ),
+            ({"GatherMate2", "GatherMate2Storage_Midnight"}, "1.52.7"),
+        )
+
+    def test_explicit_main_toc_must_be_compatible(self):
+        entries = {
+            "Main/Main.toc": "## Interface: 120107\n## Version: 2\n",
+            "Other/Other.toc": "## Interface: 16001\n## Version: 2\n",
+        }
+        with self.assertRaises(ValueError):
+            updater.validate_archive(self.archive(entries), 16001, main_addon="Main")
+
     def test_each_addon_with_tocs_requires_a_compatible_variant(self):
         for incompatible in ("## Interface: 50504\n", "## Version: 2\n"):
             entries = {
@@ -279,6 +300,78 @@ class ArchiveTests(unittest.TestCase):
             }
             with self.subTest(incompatible=incompatible), self.assertRaises(ValueError):
                 updater.validate_archive(self.archive(entries), 16001)
+
+    def test_selected_toc_takes_precedence_over_matching_interface(self):
+        for suffix in ("_Camelot", "_Forever", "_Mainline", "-Camelot"):
+            entries = {
+                "Main/Main.toc": "## Interface: 16001\n## Version: fallback\n",
+                f"Main/Main{suffix}.toc": "## Interface: 120107\n## Version: selected\n",
+            }
+            with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                updater.validate_archive(self.archive(entries), 16001)
+
+    def test_other_client_and_unrelated_tocs_cannot_establish_compatibility(self):
+        for filename in ("Main_Mists.toc", "Unrelated.toc", "Main_Classic.toc"):
+            with self.subTest(filename=filename), self.assertRaises(ValueError):
+                updater.validate_archive(
+                    self.archive({f"Main/{filename}": "## Interface: 16001\n"}),
+                    16001,
+                )
+
+    def test_game_toc_beats_family_and_generic_regardless_of_archive_order(self):
+        entries = {
+            "Main/Main.toc": "## Interface: 16001\n## Version: generic\n",
+            "Main/Main_Mainline.toc": "## Interface: 16001\n## Version: family\n",
+            "Main/Main_Forever.toc": "## Interface: 16001\n## Version: alias\n",
+            "Main/Main_Camelot.toc": "## Interface: 16001\n## Version: game\n",
+        }
+        for items in (list(entries.items()), list(reversed(entries.items()))):
+            with self.subTest(items=items):
+                self.assertEqual(
+                    updater.validate_archive(self.archive(dict(items)), 16001),
+                    ({"Main"}, "game"),
+                )
+
+    def test_modules_explicitly_for_other_clients_are_allowed(self):
+        entries = {
+            "Main/Main.toc": "## Interface: 16001\n## Version: 2\n",
+            "Storage/Storage.toc": "## Interface: 120107\n## AllowLoadGameType: standard\n",
+            "Classic/Classic_Mists.toc": "## Interface: 50504\n",
+        }
+        self.assertEqual(
+            updater.validate_archive(self.archive(entries), 16001),
+            ({"Main", "Storage", "Classic"}, "2"),
+        )
+
+    def test_explicit_main_addon_must_have_a_loadable_selected_toc(self):
+        for main in (
+            {"Main/Main_Mists.toc": "## Interface: 16001\n"},
+            {"Main/Main.toc": "## Interface: 16001\n## ExcludeLoadGameType: forever\n"},
+            {},
+        ):
+            entries = {"Other/Other.toc": "## Interface: 16001\n", **main}
+            with self.subTest(main=main), self.assertRaises(ValueError):
+                updater.validate_archive(
+                    self.archive(entries), 16001, main_addon="Main"
+                )
+
+    def test_main_addon_version_comes_from_client_selected_toc(self):
+        entries = {
+            "Main/Main.toc": "## Interface: 120107\n## Version: v3\n",
+            "Main/Main_Camelot.toc": "## Interface: 16001\n## Version: 2\n",
+        }
+        self.assertEqual(
+            updater.validate_archive(self.archive(entries), 16001, main_addon="Main"),
+            ({"Main"}, "2"),
+        )
+
+    def test_main_addon_cannot_rescue_incompatible_selected_toc(self):
+        entries = {
+            "Main/Main.toc": "## Interface: 16001\n## Version: 3\n",
+            "Main/Main_Camelot.toc": "## Interface: 120107\n## Version: 3\n",
+        }
+        with self.assertRaises(ValueError):
+            updater.validate_archive(self.archive(entries), 16001, main_addon="Main")
 
     def test_archive_rejects_escape_links_and_wrong_interface(self):
         for entries in (
@@ -312,7 +405,7 @@ class ArchiveTests(unittest.TestCase):
             updater.validate_archive(archive, 16001), ({"AtlasBIStooltips"}, "2.0")
         )
 
-    def test_explicit_version_toc_ignores_bundled_addon_versions(self):
+    def test_main_addon_resolves_bundled_release_versions(self):
         for names in (
             ["AtlasBIStooltips", "AtlasLootClassic"],
             ["AtlasLootClassic", "AtlasBIStooltips"],
@@ -329,20 +422,50 @@ class ArchiveTests(unittest.TestCase):
                     updater.validate_archive(
                         self.archive(entries),
                         16001,
-                        version_toc="AtlasLootClassic/AtlasLootClassic.toc",
+                        main_addon="AtlasLootClassic",
                     ),
                     (set(names), "1.3.4"),
                 )
 
-    def test_explicit_version_toc_must_exist_and_have_version(self):
+    def test_main_addon_selected_toc_must_exist_and_have_version(self):
         for entries in (
             {"Other/Other.toc": "## Interface: 16001\n## Version: 2.0"},
             {"Main/Main.toc": "## Interface: 16001"},
         ):
             with self.subTest(entries=entries), self.assertRaises(ValueError):
                 updater.validate_archive(
-                    self.archive(entries), 16001, version_toc="Main/Main.toc"
+                    self.archive(entries), 16001, main_addon="Main"
                 )
+
+    def test_disagreeing_selected_versions_require_main_addon(self):
+        entries = {
+            "Main/Main.toc": "## Interface: 16001\n## Version: 2\n",
+            "Other/Other.toc": "## Interface: 16001\n## Version: 3\n",
+        }
+        for items in (list(entries.items()), list(reversed(entries.items()))):
+            with (
+                self.subTest(items=items),
+                self.assertRaisesRegex(ValueError, "mainAddon"),
+            ):
+                updater.validate_archive(self.archive(dict(items)), 16001)
+
+    def test_agreeing_selected_versions_need_no_main_addon(self):
+        entries = {
+            "Main/Main.toc": "## Interface: 16001\n## Version: v2\n",
+            "Other/Other.toc": "## Interface: 16001\n## Version: 2\n",
+        }
+        self.assertEqual(
+            updater.validate_archive(self.archive(entries), 16001),
+            ({"Main", "Other"}, "2"),
+        )
+
+    def test_main_addon_does_not_bypass_bundled_compatibility_checks(self):
+        entries = {
+            "Main/Main.toc": "## Interface: 16001\n## Version: 2\n",
+            "Other/Other.toc": "## Interface: 120107\n## Version: 3\n",
+        }
+        with self.assertRaisesRegex(ValueError, "Other"):
+            updater.validate_archive(self.archive(entries), 16001, main_addon="Main")
 
     def test_windows_paths_cannot_escape_staging(self):
         for name in (
@@ -509,7 +632,10 @@ class UpdateTests(unittest.TestCase):
 
     def test_preview_prints_one_summary_for_multiple_addons(self):
         for changed in (True, False):
-            with self.subTest(changed=changed), tempfile.TemporaryDirectory() as directory:
+            with (
+                self.subTest(changed=changed),
+                tempfile.TemporaryDirectory() as directory,
+            ):
                 root = Path(directory)
                 for name in ("first", "second"):
                     package = root / "addons" / name / "package.nix"
@@ -518,7 +644,8 @@ class UpdateTests(unittest.TestCase):
 
                 with (
                     patch.object(
-                        updater, "propose",
+                        updater,
+                        "propose",
                         return_value=("new\n" if changed else "old\n", []),
                     ),
                     patch("sys.stdout", new_callable=io.StringIO) as output,
@@ -562,7 +689,8 @@ class UpdateTests(unittest.TestCase):
 
             with (
                 patch.object(
-                    updater, "propose",
+                    updater,
+                    "propose",
                     side_effect=[("new\n", []), ValueError("invalid component")],
                 ),
                 patch.object(updater.subprocess, "run") as build,
@@ -577,8 +705,14 @@ class UpdateTests(unittest.TestCase):
     def test_failed_addon_does_not_block_other_updates(self):
         import subprocess
 
-        for failure in (ValueError("invalid release"), subprocess.CalledProcessError(1, "nix")):
-            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as directory:
+        for failure in (
+            ValueError("invalid release"),
+            subprocess.CalledProcessError(1, "nix"),
+        ):
+            with (
+                self.subTest(failure=failure),
+                tempfile.TemporaryDirectory() as directory,
+            ):
                 root = Path(directory)
                 for name in ("broken", "healthy"):
                     package = root / "addons" / name / "package.nix"
@@ -602,8 +736,12 @@ class UpdateTests(unittest.TestCase):
                 ):
                     updater.update(root, ["broken", "healthy"], apply=True)
 
-                self.assertEqual((root / "addons/broken/package.nix").read_text(), "old\n")
-                self.assertEqual((root / "addons/healthy/package.nix").read_text(), "new\n")
+                self.assertEqual(
+                    (root / "addons/broken/package.nix").read_text(), "old\n"
+                )
+                self.assertEqual(
+                    (root / "addons/healthy/package.nix").read_text(), "new\n"
+                )
                 self.assertIn("broken", warnings.output[0])
 
     def test_preview_preserves_files_and_failed_build_preserves_pins(self):
@@ -742,17 +880,43 @@ class ProposalTests(unittest.TestCase):
                     patch("sys.stdout", new_callable=io.StringIO) as output,
                 ):
                     configure_logging()
-                    updater.propose("test/component", text, updater.releases.Retriever())
+                    updater.propose(
+                        "test/component", text, updater.releases.Retriever()
+                    )
 
                 notices = [
-                    line for line in output.getvalue().splitlines()
+                    line
+                    for line in output.getvalue().splitlines()
                     if line.startswith("::notice::")
                 ]
                 self.assertEqual(
                     notices,
                     ["::notice::test/component: 1%25old -> 2"]
-                    if ci == "true" and version == "2" else [],
+                    if ci == "true" and version == "2"
+                    else [],
                 )
+
+    def test_selected_toc_release_version_takes_precedence_over_release_tag(self):
+        text = (
+            '  version = "1";\n'
+            '  url = "https://example.org/old.zip";\n'
+            '  hash = "sha256-old";\n'
+            '  addonDirectories = [ "Main" ];\n'
+        )
+        with (
+            patch.object(
+                updater.releases.Retriever,
+                "retrieve",
+                return_value=updater.releases.Release(
+                    "https://example.org/new.zip", "tag-3"
+                ),
+            ),
+            patch.object(
+                updater, "download", return_value=("sha256-new", {"Main"}, "2")
+            ),
+        ):
+            result, _ = updater.propose("main", text, updater.releases.Retriever())
+        self.assertIn('version = "2";', result)
 
     def test_audio_update_downloads_only_that_component(self):
         root = Path(__file__).resolve().parents[2]
@@ -802,7 +966,7 @@ class ProposalTests(unittest.TestCase):
             result, _ = updater.propose(
                 "spoken-quests-audio-english", text, updater.releases.Retriever()
             )
-            download.assert_called_once_with(new_url, None, version_toc=None)
+            download.assert_called_once_with(new_url, None, main_addon=None)
         self.assertEqual(
             result,
             text.replace(old_url, new_url)

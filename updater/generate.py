@@ -33,7 +33,7 @@ def generate(
     *,
     interface: int | None = None,
     flavor: str | None = None,
-    version_toc: str | None = None,
+    main_addon: str | None = None,
 ) -> str:
     slug, file_id = parse_link(link)
     project = find_project(slug)
@@ -63,18 +63,16 @@ def generate(
     if not url:
         raise ValueError("Release has no download URL or filename")
 
-    digest, directories, version = download(url, interface, version_toc=version_toc)
+    digest, directories, version = download(url, interface, main_addon=main_addon)
     if not version:
-        raise ValueError(
-            "Archive has no TOC version; specify --version-toc for the main addon"
-        )
+        raise ValueError("Archive has no TOC version in the selected addon TOCs")
 
     q = nix_string
     compatibility = ""
     if flavor is not None and interface is not None:
         compatibility = f"  gameCompatibility = {{\n    flavor = {q(flavor)};\n    interface = {interface};\n  }};\n"
 
-    toc = f"  passthru.versionToc = {q(version_toc)};\n" if version_toc else ""
+    main = f"  passthru.mainAddon = {q(main_addon)};\n" if main_addon else ""
     return f"""{{ lib, mkAddon, fetchurl }}:
 
 mkAddon {{
@@ -89,7 +87,7 @@ mkAddon {{
   ];
 
   addonDirectories = [ {" ".join(q(name) for name in sorted(directories))} ];
-{compatibility}{toc}
+{compatibility}{main}
   meta = {{
     displayName = {q(project["name"])};
     description = {q(project["summary"])};
@@ -114,7 +112,9 @@ def main() -> None:
     parser.add_argument(
         "--flavor", help="Game flavor, e.g. forever (requires --interface)"
     )
-    parser.add_argument("--version-toc", help="Archive path of the main addon's TOC")
+    parser.add_argument(
+        "--main-addon", help="Main addon directory when bundled release versions differ"
+    )
     args = parser.parse_args()
     if (args.interface is None) != (args.flavor is None):
         parser.error("--interface and --flavor must be supplied together")
@@ -124,7 +124,7 @@ def main() -> None:
             args.url,
             interface=args.interface,
             flavor=args.flavor,
-            version_toc=args.version_toc,
+            main_addon=args.main_addon,
         )
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)

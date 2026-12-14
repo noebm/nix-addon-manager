@@ -24,8 +24,11 @@ from urllib.error import HTTPError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
+from addon_manager.client import Client
+
 from . import releases
 from .log import logger
+from .toc import Toc, select_toc
 
 SOURCE = re.compile(r'url = "([^"\n]+)";\s*hash = "(sha256-[^"\n]+)";')
 VERSION = re.compile(r'(?m)^  version = "([^"\n]+)";')
@@ -120,7 +123,10 @@ class RemoteZip(io.RawIOBase):
 
 
 def discover_directories(
-    url: str, interface: int | None, *, version_toc: str | None = None
+    url: str,
+    interface: int | None,
+    *,
+    main_addon: str | None = None,
 ) -> tuple[set[str], str | None]:
     """Read ZIP paths and TOCs through ranges, falling back when unsupported.
 
@@ -129,10 +135,13 @@ def discover_directories(
     try:
         with RemoteZip(url) as source:
             return validate_archive(
-                source, interface, check_crc=False, version_toc=version_toc
+                source,
+                interface,
+                check_crc=False,
+                main_addon=main_addon,
             )
     except RangeUnsupported:
-        _, directories, version = download(url, interface, version_toc=version_toc)
+        _, directories, version = download(url, interface, main_addon=main_addon)
         return directories, version
 
 
@@ -150,13 +159,22 @@ def validate_archive(
     interface: int | None,
     *,
     check_crc: bool = True,
-    version_toc: str | None = None,
+    main_addon: str | None = None,
 ) -> tuple[set[str], str | None]:
+    """Validate archive contents and discover the selected TOCs' release version.
+
+    main_addon resolves differing release versions without changing TOC selection
+    or relaxing compatibility checks on other applicable addons.
+
+    Raises:
+        ValueError: Contents are unsafe, incompatible, ambiguous, or the requested
+            main addon has no selected TOC version.
+        zipfile.BadZipFile: The archive is not a readable ZIP file.
+    """
     directories = set()
-    versions = []
-    toc_count = 0
-    toc_directories = set()
-    compatible_directories = set()
+    versions: dict[str, set[str]] = {}
+    client = Client.from_interface(interface) if interface is not None else None
+    tocs: dict[str, dict[str, bytes]] = {}
     with zipfile.ZipFile(source) as archive:
         for entry in archive.infolist():
             name = entry.filename.replace("\\", "/")
@@ -176,44 +194,61 @@ def validate_archive(
                 raise ValueError(f"File outside addon directory: {name}")
             directories.add(path.parts[0])
             if name.lower().endswith(".toc") and len(path.parts) == 2:
-                toc_count += 1
-                toc_directories.add(path.parts[0])
-                content = archive.read(entry).decode("utf-8-sig", errors="replace")
-                interfaces = re.findall(
-                    r"^##\s*Interface\s*:\s*(.+)$",
-                    content,
-                    re.MULTILINE | re.IGNORECASE,
-                )
-                if interface is not None and not any(
-                    str(interface) in re.findall(r"\d+", value) for value in interfaces
-                ):
-                    continue
-
-                compatible_directories.add(path.parts[0])
-                version = re.search(
-                    r"^##\s*Version\s*:\s*(.+)$", content, re.MULTILINE | re.IGNORECASE
-                )
-                if version and (version_toc is None or name == version_toc):
-                    versions.append(re.sub(r"^[vV](?=\d)", "", version[1].strip()))
+                toc = archive.read(entry)
+                tocs.setdefault(path.parts[0], {})[path.name] = toc
         bad = archive.testzip() if check_crc else None
         if bad:
             raise ValueError(f"Corrupt archive entry: {bad}")
-    if not directories or not toc_count:
+    if not directories or not tocs:
         raise ValueError("Archive contains no addon TOC files")
-    incompatible_directories = toc_directories - compatible_directories
-    if incompatible_directories:
+
+    compatible_directories = set()
+    incompatible_directories = set()
+    for directory, variants in tocs.items():
+        if client is None:
+            selected = list(variants.values())
+        else:
+            filename = select_toc(directory, variants, client)
+            selected = [variants[filename]] if filename else []
+
+        for content in selected:
+            toc = Toc.parse(content).evaluate(client)
+            if not toc.allowed:
+                continue
+            if interface is not None and interface not in toc.interfaces:
+                incompatible_directories.add(directory)
+                continue
+
+            compatible_directories.add(directory)
+            if toc.version:
+                versions.setdefault(directory, set()).add(toc.version)
+
+    if main_addon is not None:
+        incompatible_directories.update({main_addon} - compatible_directories)
+    if incompatible_directories or not compatible_directories:
         raise ValueError(
-            f"Incompatible or missing Interface in TOCs for "
-            f"{', '.join(sorted(incompatible_directories))}; expected {interface}"
+            f"Incompatible or missing selected TOC for "
+            f"{', '.join(sorted(incompatible_directories or tocs))}; expected {interface}"
         )
 
-    if version_toc is not None and not versions:
-        raise ValueError(f"Missing package version in {version_toc}")
-    return directories, versions[0] if versions else None
+    release_versions = (
+        versions.get(main_addon, set())
+        if main_addon is not None
+        else {version for values in versions.values() for version in values}
+    )
+    if main_addon is not None and not release_versions:
+        raise ValueError(f"Missing package version in selected TOC for {main_addon}")
+    if len(release_versions) > 1:
+        hint = "specify the target interface" if main_addon else "specify mainAddon"
+        raise ValueError(f"Ambiguous release versions in selected TOCs; {hint}")
+    return directories, next(iter(release_versions), None)
 
 
 def download(
-    url: str, interface: int | None, *, version_toc: str | None = None
+    url: str,
+    interface: int | None,
+    *,
+    main_addon: str | None = None,
 ) -> tuple[str, set[str], str | None]:
     if urlparse(url).scheme != "https":
         raise ValueError("Release downloads must use HTTPS")
@@ -267,7 +302,7 @@ def download(
         )
         archive.seek(0)
         directories, version = validate_archive(
-            archive, interface, version_toc=version_toc
+            archive, interface, main_addon=main_addon
         )
         print("  Archive validated", file=sys.stderr, flush=True)
     return "sha256-" + base64.b64encode(digest.digest()).decode(), directories, version
@@ -279,6 +314,7 @@ class PendingValidation:
     digest: str
     interface: int | None
     directories: set[str]
+    main_addon: str | None = None
 
 
 def propose(
@@ -295,8 +331,8 @@ def propose(
     expected = set(re.findall(r'"([^"\n]+)"', directory_block[1]))
     compatibility = re.search(r"interface = (\d+);", text)
     interface = int(compatibility[1]) if compatibility else None
-    version_toc_match = re.search(r'versionToc = "([^"\n]+)";', text)
-    version_toc = version_toc_match[1] if version_toc_match else None
+    main_addon_match = re.search(r'mainAddon = "([^"\n]+)";', text)
+    main_addon = main_addon_match[1] if main_addon_match else None
     replacements = []
     directories = set()
     changed = False
@@ -327,7 +363,7 @@ def propose(
         if candidate in digests:
             new_hash = digests[candidate]
             component_directories, toc_version = discover_directories(
-                candidate, interface, version_toc=version_toc
+                candidate, interface, main_addon=main_addon
             )
             pending_validation.append(
                 PendingValidation(
@@ -335,11 +371,12 @@ def propose(
                     digest=new_hash,
                     interface=interface,
                     directories=component_directories,
+                    main_addon=main_addon,
                 )
             )
         else:
             new_hash, component_directories, toc_version = download(
-                candidate, interface, version_toc=version_toc
+                candidate, interface, main_addon=main_addon
             )
         if candidate == url and new_hash != old_hash:
             raise ValueError(f"Pinned archive changed upstream: {url}")
@@ -347,7 +384,7 @@ def propose(
             raise ValueError(f"Conflicting component directories in {name}")
         directories.update(component_directories)
         if index == 0 and candidate != url:
-            package_version = new_version or toc_version
+            package_version = toc_version or new_version
             if not package_version:
                 raise ValueError(f"Missing package version in {name}")
         replacements.append(
@@ -504,7 +541,11 @@ def _validate_update(pending_validation: list[PendingValidation]) -> None:
         )
         archive = Path(json.loads(result.stdout)["storePath"])
         with archive.open("rb") as source:
-            directories, _ = validate_archive(source, validation.interface)
+            directories, _ = validate_archive(
+                source,
+                validation.interface,
+                main_addon=validation.main_addon,
+            )
         if directories != validation.directories:
             raise ValueError(
                 f"Addon directories changed: expected {sorted(validation.directories)}, got {sorted(directories)}"

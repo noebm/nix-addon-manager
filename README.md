@@ -127,6 +127,7 @@ In a local checkout, use `nix eval --json .#addonList`.
 - `addons/<name>/`: addon packages and fixed bundles.
 - `pkgs/<name>/package.nix`: packages for the installer and updater tools.
 - `installer/` and `updater/`: Python implementations of those tools.
+- `addon_manager/`: shared Python client types.
 - `lib/`: shared addon and bundle builders, and manifest evaluation.
 
 Addon and tool packages are exposed through the flake's `packages` output.
@@ -159,10 +160,9 @@ The storage directory remains named `roots/` for compatibility.
 
 ## Updating releases
 
-The updater checks for new stable releases and updates pinned versions and hashes.
-Packages with independently versioned bundled addons can set
-`passthru.versionToc` to the archive path of their main addon TOC. AtlasLoot uses
-this to read its own version instead of the bundled BiS tooltips version.
+The updater checks for new stable releases, validates the client-selected TOCs,
+and updates pinned versions and hashes. See [Contributing](CONTRIBUTING.md) for
+package metadata and bundled addon version selection.
 
 Set `CURSEFORGE_API_KEY` for CurseForge addons. Spoken needs no key;
 `GITHUB_TOKEN` is optional for authenticated GitHub requests.

@@ -6,11 +6,13 @@ import re
 import sys
 from pathlib import Path
 
+from addon_manager.client import Client, GameFlavor
+
 from .installations import validate_game_path
-from .schemas import GameCompatibility, GameFlavor, Manifest
+from .schemas import Manifest
 
 
-def discover_clients(roots: list[Path]) -> list[tuple[Path, GameCompatibility]]:
+def discover_clients(roots: list[Path]) -> list[tuple[Path, Client]]:
     """Search directory trees without following nested directory symlinks.
 
     Unreadable directories and invalid clients are reported and skipped.
@@ -53,7 +55,7 @@ def discover_clients(roots: list[Path]) -> list[tuple[Path, GameCompatibility]]:
     return sorted(clients.items())
 
 
-def detect_client(game: Path) -> GameCompatibility:
+def detect_client(game: Path) -> Client:
     """Select the active build for this client's product, without running it."""
     flavor_path = game / ".flavor.info"
     if not flavor_path.is_file():
@@ -116,7 +118,7 @@ def detect_client(game: Path) -> GameCompatibility:
     if flavor is None:
         raise ValueError(f"Unsupported game flavor for product {product}")
 
-    return GameCompatibility(
+    return Client(
         flavor=flavor,
         interface=major * 10000 + minor * 100 + patch,
     )
