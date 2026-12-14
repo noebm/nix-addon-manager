@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "gathermate2";
-  version = "1.52.7";
+  version = "1.52.8";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/9600/843/GatherMate2-1.52.7.zip";
-      hash = "sha256-54dOhpnTvzoSyrlorT7OxB61+Z+IM/EwXwUWESYD98U=";
+      url = "https://edge.forgecdn.net/files/10245/933/GatherMate2-1.52.8.zip";
+      hash = "sha256-nHc7gUtXn9GwL/Gb6d7fpB+Zoh+OZ85V6AFJsqWQVOk=";
     })
   ];
 
