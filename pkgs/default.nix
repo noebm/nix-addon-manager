@@ -8,7 +8,7 @@ in
   updater = pkgs.callPackage ./updater/package.nix { };
   generate-addon = pkgs.callPackage ./updater/package.nix {
     program = "nix-addon-generate";
-    module = "updater.generate";
+    module = "addon_manager.updater.generate";
   };
   installer = pkgs.runCommand installer.name {
     nativeBuildInputs = [ pkgs.makeWrapper ];

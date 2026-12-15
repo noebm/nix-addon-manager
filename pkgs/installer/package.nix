@@ -13,8 +13,7 @@ stdenvNoCC.mkDerivation {
     root = ../..;
     fileset = lib.fileset.unions [
       (lib.fileset.fileFilter (file: file.hasExt "py") ../../addon_manager)
-      (lib.fileset.fileFilter (file: file.hasExt "py") ../../tests/shared)
-      (lib.fileset.fileFilter (file: file.hasExt "py") ../../installer)
+      ../../tests/test_client.py
       (lib.fileset.fileFilter (file: file.hasExt "py") ../../tests/installer)
       ../../lib/manifest.nix
       ../../lib/installation.nix
@@ -29,7 +28,7 @@ stdenvNoCC.mkDerivation {
   checkPhase = ''
     runHook preCheck
 
-    PYTHONPATH="$PWD" python -m unittest discover -s tests/shared
+    PYTHONPATH="$PWD" python -m unittest discover -s tests -p test_client.py
 
     # Manifest evaluation needs Nix store access outside the build sandbox.
     PYTHONPATH="$PWD:$PWD/tests/installer" python -m unittest test_installer test_installations test_generations
@@ -41,9 +40,9 @@ stdenvNoCC.mkDerivation {
     runHook preInstall
 
     mkdir -p "$out/lib/nix-addon-manager" "$out/bin"
-    cp -r addon_manager installer lib "$out/lib/nix-addon-manager/"
+    cp -r addon_manager lib "$out/lib/nix-addon-manager/"
     makeWrapper ${python3}/bin/python3 "$out/bin/nix-addon-manager" \
-      --add-flags "-m installer.main" \
+      --add-flags "-m addon_manager.installer.main" \
       --prefix PYTHONPATH : "$out/lib/nix-addon-manager" \
       --prefix PATH : ${lib.makeBinPath [ nix ]}
 

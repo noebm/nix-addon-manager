@@ -9,7 +9,7 @@ import unittest
 @unittest.skipUnless(shutil.which("nix"), "Nix is required")
 class AddonBuildTests(unittest.TestCase):
     def test_declared_directories_require_a_toc(self) -> None:
-        repository = Path(__file__).resolve().parents[1]
+        repository = Path(__file__).resolve().parents[2]
         cases = [
             ('mkdir -p "$addon"; touch "$addon/Test.toc"', True),
             ('mkdir -p "$addon"; touch "$addon/Test_Vanilla.toc"', True),

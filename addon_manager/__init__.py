@@ -1,1 +1,1 @@
-"""Shared domain types for the installer and updater."""
+"""World of Warcraft addon installation and package maintenance."""

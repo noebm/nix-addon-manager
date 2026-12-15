@@ -5,7 +5,7 @@ import unittest
 import warnings
 from unittest.mock import patch
 
-from updater.log import configure_logging, logger
+from addon_manager.updater.log import configure_logging, logger
 
 
 class UpdaterLoggingTests(unittest.TestCase):

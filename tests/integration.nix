@@ -45,7 +45,7 @@ pkgs.testers.runNixOSTest {
         "--override-input git-hooks/flake-compat path:${git-hooks.inputs.flake-compat.outPath}"
     )
     machine.succeed(
-        "cd /tmp/repository && PYTHONPATH=.:tests python -m unittest -v test_manifest test_addon_build",
+        "cd /tmp/repository && PYTHONPATH=.:tests/integration python -m unittest -v test_manifest test_addon_build",
         timeout=timedelta(minutes=10),
     )
   '';

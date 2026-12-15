@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from installer.generations import Generations
+from addon_manager.installer.generations import Generations
 
 
 class GenerationsTests(unittest.TestCase):

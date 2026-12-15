@@ -13,7 +13,7 @@ def nix_manifest(
     """Evaluate the selection, or build it with a GC root at out_link."""
 
     build = out_link is not None
-    evaluator = Path(__file__).resolve().parents[1] / "lib/manifest.nix"
+    evaluator = Path(__file__).resolve().parents[2] / "lib/manifest.nix"
     command = [
         "nix",
         "build" if build else "eval",

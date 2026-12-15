@@ -6,15 +6,15 @@ import subprocess
 import tempfile
 import unittest
 
-from installer.installation import selected_directories
-from installer.main import nix_manifest
+from addon_manager.installer.installation import selected_directories
+from addon_manager.installer.main import nix_manifest
 
 
 @unittest.skipUnless(shutil.which("nix"), "Nix is required")
 class ManifestTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        repository = Path(__file__).resolve().parents[1]
+        repository = Path(__file__).resolve().parents[2]
         cls.catalog = Path(subprocess.check_output(
             ["nix", "build", f"path:{repository}#addon-catalog", "--no-link", "--print-out-paths"],
             text=True,
@@ -53,7 +53,7 @@ class ManifestTests(unittest.TestCase):
             self.assertEqual(built.gamePath, "/game")
 
     def test_ordinary_packages_are_rejected_as_addons(self) -> None:
-        repository = Path(__file__).resolve().parents[1]
+        repository = Path(__file__).resolve().parents[2]
         selections = [
             "pkgs.hello",
             '(pkgs.hello.overrideAttrs { passthru.addonDirectories = "Hello"; })',
@@ -85,7 +85,7 @@ class ManifestTests(unittest.TestCase):
 
     # MIGRATION (manifest schema 1 -> 2): remove with the list-only guidance.
     def test_old_configuration_reports_how_to_migrate(self):
-        repository = Path(__file__).resolve().parents[1]
+        repository = Path(__file__).resolve().parents[2]
         with tempfile.TemporaryDirectory() as directory:
             configuration = Path(directory) / "addons.nix"
             configuration.write_text("{ addons, ... }: [ addons.books-on-map-forever ]")
@@ -106,7 +106,7 @@ class ManifestTests(unittest.TestCase):
         self.assertIn("installation.addons = [", result.stderr)
 
     def test_unrelated_configuration_is_rejected(self) -> None:
-        repository = Path(__file__).resolve().parents[1]
+        repository = Path(__file__).resolve().parents[2]
         with tempfile.TemporaryDirectory() as directory:
             configuration = Path(directory) / "unrelated.nix"
             configuration.write_text("{ ... }: { unrelated = true; }")
@@ -125,7 +125,7 @@ class ManifestTests(unittest.TestCase):
         self.assertIn("The option `unrelated' does not exist", result.stderr)
 
     def test_root_options_are_rejected(self) -> None:
-        repository = Path(__file__).resolve().parents[1]
+        repository = Path(__file__).resolve().parents[2]
         with tempfile.TemporaryDirectory() as directory:
             configuration = Path(directory) / "addons.nix"
             configuration.write_text('{ ... }: { gamePath = "/game"; addons = []; }')
@@ -153,7 +153,7 @@ class ManifestTests(unittest.TestCase):
                         nix_manifest(self.catalog, configuration)
 
     def test_invalid_configuration_reports_validation_error(self):
-        repository = Path(__file__).resolve().parents[1]
+        repository = Path(__file__).resolve().parents[2]
         shape_error = "addons"
         path_error = "gamePath"
         cases = [

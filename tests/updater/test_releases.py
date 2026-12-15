@@ -3,9 +3,9 @@ import os
 import unittest
 from unittest.mock import patch
 
-from updater.log import configure_logging, logger
-from updater import releases
-from updater.releases import _api
+from addon_manager.updater.log import configure_logging, logger
+from addon_manager.updater import releases
+from addon_manager.updater.releases import _api
 
 
 class RetrievalTests(unittest.TestCase):

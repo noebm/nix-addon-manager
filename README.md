@@ -126,8 +126,8 @@ In a local checkout, use `nix eval --json .#addonList`.
 
 - `addons/<name>/`: addon packages and fixed bundles.
 - `pkgs/<name>/package.nix`: packages for the installer and updater tools.
-- `installer/` and `updater/`: Python implementations of those tools.
-- `addon_manager/`: shared Python client types.
+- `addon_manager/`: shared Python client types and the `installer/` and `updater/` subpackages.
+- `tests/`: shared client tests, tool tests, and Nix integration tests in `integration/`.
 - `lib/`: shared addon and bundle builders, and manifest evaluation.
 
 Addon and tool packages are exposed through the flake's `packages` output.

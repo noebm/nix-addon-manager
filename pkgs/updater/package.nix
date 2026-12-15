@@ -6,7 +6,7 @@
   makeWrapper,
   stdenvNoCC,
   program ? "nix-addon-updater",
-  module ? "updater.main",
+  module ? "addon_manager.updater.main",
 }:
 
 stdenvNoCC.mkDerivation {
@@ -24,12 +24,11 @@ stdenvNoCC.mkDerivation {
   checkPhase = ''
     runHook preCheck
 
-    PYTHONPATH="$PWD" python -m unittest discover -s tests/shared
+    PYTHONPATH="$PWD" python -m unittest discover -s tests -p test_client.py
 
     export GIT_CONFIG_GLOBAL=/dev/null
     export GIT_CONFIG_NOSYSTEM=1
-    PYTHONPATH="$PWD:$PWD/tests/updater" python -m unittest test_toc test_updater test_updater_logging test_releases test_commit_message
-    PYTHONPATH="$PWD" python -m unittest discover -s tests/generator
+    PYTHONPATH="$PWD:$PWD/tests/updater" python -m unittest test_toc test_updater test_updater_logging test_releases test_commit_message test_generator
 
     runHook postCheck
   '';
@@ -37,9 +36,8 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
 
-    mkdir -p "$out/lib/nix-addon-manager/updater" "$out/bin"
+    mkdir -p "$out/lib/nix-addon-manager" "$out/bin"
     cp -r addon_manager "$out/lib/nix-addon-manager/"
-    cp -r updater/*.py updater/releases "$out/lib/nix-addon-manager/updater/"
     makeWrapper ${python3}/bin/python3 "$out/bin/${program}" \
       --add-flags "-m ${module}" \
       --prefix PYTHONPATH : "$out/lib/nix-addon-manager" \

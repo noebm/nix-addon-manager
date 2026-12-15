@@ -3,7 +3,7 @@ import subprocess
 import tempfile
 import unittest
 
-from updater.commit_message import staged_message
+from addon_manager.updater.commit_message import staged_message
 
 
 class CommitMessageTests(unittest.TestCase):

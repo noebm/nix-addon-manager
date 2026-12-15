@@ -4,11 +4,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from updater.generate import generate, main, parse_link
+from addon_manager.updater.generate import generate, main, parse_link
 
 
 class GeneratorTests(unittest.TestCase):
-    @patch("updater.generate.generate", return_value="generated package\n")
+    @patch("addon_manager.updater.generate.generate", return_value="generated package\n")
     def test_output_creates_parents_and_refuses_overwrite(self, generate):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "addons" / "example" / "package.nix"
@@ -46,11 +46,11 @@ class GeneratorTests(unittest.TestCase):
             parse_link("https://example.com/wow/addons/example")
 
     @patch(
-        "updater.generate.download",
+        "addon_manager.updater.generate.download",
         return_value=("sha256-test", {"Example", "Example_Config"}, "1.2"),
     )
-    @patch("updater.generate._api.request_json")
-    @patch("updater.generate._api.pages")
+    @patch("addon_manager.updater.generate._api.request_json")
+    @patch("addon_manager.updater.generate._api.pages")
     def test_generate(self, pages, request, download):
         pages.return_value = [
             {

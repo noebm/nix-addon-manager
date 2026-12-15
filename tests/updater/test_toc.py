@@ -1,7 +1,7 @@
 import unittest
 
 from addon_manager.client import Client
-from updater.toc import Toc, select_toc
+from addon_manager.updater.toc import Toc, select_toc
 
 
 class TocTests(unittest.TestCase):

@@ -12,11 +12,11 @@ from unittest.mock import patch
 
 from addon_manager.client import Client, GameFlavor
 
-from installer import main as installer
-from installer import installation
-from installer import schemas
-from installer.client import detect_client
-from installer.delta import generate_plan
+from addon_manager.installer import main as installer
+from addon_manager.installer import installation
+from addon_manager.installer import schemas
+from addon_manager.installer.client import detect_client
+from addon_manager.installer.delta import generate_plan
 
 
 class PlanTests(unittest.TestCase):

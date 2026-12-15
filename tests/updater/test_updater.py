@@ -7,9 +7,9 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
-from updater import main as updater
-from updater.log import configure_logging, logger
-from updater.releases import _api, curseforge, github
+from addon_manager.updater import main as updater
+from addon_manager.updater.log import configure_logging, logger
+from addon_manager.updater.releases import _api, curseforge, github
 
 
 def release(version, date, *, prerelease=False, asset=True):

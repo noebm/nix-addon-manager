@@ -8,10 +8,10 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
-from installer import main as installer
-from installer.installation import Installation
-from installer.schemas import InstallationState
-from installer.storage import write_json
+from addon_manager.installer import main as installer
+from addon_manager.installer.installation import Installation
+from addon_manager.installer.schemas import InstallationState
+from addon_manager.installer.storage import write_json
 
 
 class InstallationsTests(unittest.TestCase):
