@@ -13,6 +13,7 @@ let
     forever-leveling-bis = self.callPackage ./forever-leveling-bis/package.nix { };
     forever-loot-sparkles = self.callPackage ./forever-loot-sparkles/package.nix { };
     forever-trinket-menu = self.callPackage ./forever-trinket-menu/package.nix { };
+    gargul = self.callPackage ./gargul/package.nix { };
     gathermate2 = self.callPackage ./gathermate2/package.nix { };
     gearquest-forever = self.callPackage ./gearquest-forever/package.nix { };
     goonberg-data = self.callPackage ./goonberg-data/package.nix { };
@@ -34,6 +35,7 @@ in
     forever-leveling-bis
     forever-loot-sparkles
     forever-trinket-menu
+    gargul
     gathermate2
     gearquest-forever
     goonberg-data

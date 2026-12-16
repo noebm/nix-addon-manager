@@ -113,6 +113,7 @@ In a local checkout, use `nix eval --json .#addonList`.
 | Forever Leveling BiS | `forever-leveling-bis` | Best-in-slot leveling gear from quests, dungeons and crafting; WoW Forever 1.60.1 (interface 16001); unfree |
 | Forever Loot Sparkles | `forever-loot-sparkles` | Keeps quest item loot sparkles enabled after graphics changes; WoW Forever 1.60.1 (interface 16001) |
 | Forever Trinket Menu | `forever-trinket-menu` | Quick trinket swapping, combat queue and auto-rotation; WoW Forever 1.60.1 (interface 16001) |
+| Gargul | `gargul` | GDKP, soft reserves, loot council and auto looting; WoW Forever 1.60.1 (interface 16001); unfree |
 | GatherMate2 | `gathermate2` | Gathering node tracking on the world map and minimap; WoW Forever 1.60.1 (interface 16001); unfree |
 | GearQuest Forever | `gearquest-forever` | Leveling gear upgrades and hunt tracking; WoW Forever 1.60.1 (interface 16001); unfree |
 | Goonberg Data | `goonberg-data` | Auction house prices; requires Goonberg Terminal; unfree |
