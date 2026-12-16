@@ -22,6 +22,7 @@ let
     layer-swap = self.callPackage ./layer-swap/package.nix { };
     lfg-forever = self.callPackage ./lfg-forever/package.nix { };
     maputils = self.callPackage ./maputils/package.nix { };
+    spellactivationoverlay = self.callPackage ./spellactivationoverlay/package.nix { };
     spoken-english = self.callPackage ./spoken-english/package.nix { };
   });
 in
@@ -44,6 +45,7 @@ in
     layer-swap
     lfg-forever
     maputils
+    spellactivationoverlay
     spoken-english
     ;
 }
