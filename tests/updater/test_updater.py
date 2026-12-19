@@ -922,51 +922,26 @@ class ProposalTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         path = root / "addons/spoken-english/components/quests-audio/package.nix"
         text = path.read_text()
-        source = updater.SOURCE.search(text)
-        self.assertIsNotNone(source)
-        old_url, old_hash = source.groups()
+        old_url, old_hash = updater.SOURCE.search(text).groups()
         old_version = updater.VERSION.search(text)[1]
-        fields = old_version.split(".")
-        fields[-1] = str(int(fields[-1]) + 1)
-        new_version = ".".join(fields)
-        new_url = old_url.replace(old_version, new_version)
-        directories = {
-            "SpokenQuestsAudioAlliance",
-            "SpokenQuestsAudioHorde",
-            "SpokenQuestsAudioShared",
-            "SpokenQuestsAudioGossip",
-        }
-        releases = [
-            {
-                "tag_name": f"quests-audio/v{old_version}",
-                "published_at": "2026-01-01",
-                "draft": False,
-                "prerelease": False,
-                "assets": [],
-            },
-            {
-                "tag_name": f"quests-audio/v{new_version}",
-                "published_at": "2026-02-01",
-                "draft": False,
-                "prerelease": False,
-                "assets": [
-                    {
-                        "name": f"SpokenQuestsAudioAll-{new_version}.zip",
-                        "browser_download_url": new_url,
-                    }
-                ],
-            },
-        ]
+        new_url = "https://edge.forgecdn.net/files/99999/1/updated.zip"
+        new_version = "3.1.0"
+        homepage = "https://www.curseforge.com/wow/addons/spoken-audio-quests-alliance"
+
         with (
-            patch.object(_api, "pages", return_value=releases),
+            patch.object(curseforge, "retrieve", return_value=new_url) as retrieve,
             patch.object(
-                updater, "download", return_value=("sha256-newhash", directories, None)
+                updater,
+                "download",
+                return_value=("sha256-newhash", {"SpokenQuestsAudioAlliance"}, new_version),
             ) as download,
         ):
             result, _ = updater.propose(
                 "spoken-quests-audio-english", text, updater.releases.Retriever()
             )
+            retrieve.assert_called_once_with(old_url, homepage)
             download.assert_called_once_with(new_url, None, main_addon=None)
+
         self.assertEqual(
             result,
             text.replace(old_url, new_url)
@@ -1064,6 +1039,9 @@ class ProposalTests(unittest.TestCase):
         releases = []
         for path in (root / "addons/spoken-english/components").glob("*/package.nix"):
             url = updater.SOURCE.search(path.read_text())[1]
+            if not url.startswith("https://github.com/"):
+                continue
+
             tag = url.split("/download/")[1].rsplit("/", 1)[0]
             releases.append(
                 {
@@ -1076,6 +1054,7 @@ class ProposalTests(unittest.TestCase):
             )
         with (
             patch.object(_api, "pages", return_value=releases) as pages,
+            patch.object(curseforge, "retrieve", side_effect=lambda url, homepage: url),
             patch.object(updater, "download") as download,
         ):
             updater.update(root, ["spoken-english"], apply=False)

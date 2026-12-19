@@ -6,25 +6,22 @@
 
 mkAddon {
   pname = "spoken-quests-audio-english";
-  version = "2.5.0";
+  version = "3.0.0";
 
   srcs = [
     (fetchurl {
-      url = "https://github.com/rusty-key/spoken-wow/releases/download/quests-audio/v2.5.0/SpokenQuestsAudioAll-2.5.0.zip";
-      hash = "sha256-u+cCtx8A+MNYa2/Rx9dLpnWBRJUTtVhiff3JeHsOt5A=";
+      url = "https://edge.forgecdn.net/files/9929/720/SpokenQuestsAudioAlliance-3.0.0.zip";
+      hash = "sha256-epwHsAqQWCBq2HKRtycSoXoLb66nP21ri+zn0g+CZD4=";
     })
   ];
 
   addonDirectories = [
     "SpokenQuestsAudioAlliance"
-    "SpokenQuestsAudioHorde"
-    "SpokenQuestsAudioShared"
-    "SpokenQuestsAudioGossip"
   ];
 
   meta = {
-    description = "Spoken English quest audio";
-    homepage = "https://github.com/rusty-key/spoken-wow";
+    description = "Spoken English quest (Alliance) audio";
+    homepage = "https://www.curseforge.com/wow/addons/spoken-audio-quests-alliance";
     license = lib.licenses.unfree;
   };
 }

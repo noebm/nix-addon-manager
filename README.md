@@ -166,8 +166,9 @@ The updater checks for new stable releases, validates the client-selected TOCs,
 and updates pinned versions and hashes. See [Contributing](CONTRIBUTING.md) for
 package metadata and bundled addon version selection.
 
-Set `CURSEFORGE_API_KEY` for CurseForge addons. Spoken needs no key;
-`GITHUB_TOKEN` is optional for authenticated GitHub requests.
+Set `CURSEFORGE_API_KEY` for CurseForge addons, including Spoken’s English audio
+packs. Spoken’s main addon uses GitHub; `GITHUB_TOKEN` is optional for
+authenticated GitHub requests.
 
 Preview updates in a writable checkout:
 

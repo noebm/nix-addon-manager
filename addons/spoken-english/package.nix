@@ -8,6 +8,9 @@ let
   components = lib.mapAttrs (_: path: callPackage path { }) {
     code = ./components/code/package.nix;
     quests-audio = ./components/quests-audio/package.nix;
+    quests-horde-audio = ./components/quests-horde-audio/package.nix;
+    quests-shared-audio = ./components/quests-shared-audio/package.nix;
+    gossip-audio = ./components/gossip-audio/package.nix;
     readables-audio = ./components/readables-audio/package.nix;
     places-audio = ./components/places-audio/package.nix;
     bosses-audio = ./components/bosses-audio/package.nix;

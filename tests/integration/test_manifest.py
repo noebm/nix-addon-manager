@@ -223,7 +223,7 @@ class ManifestTests(unittest.TestCase):
               addons.spoken-english
             ]; }""")
             before = nix_manifest(self.catalog, configuration)
-            self.assertEqual(len(before.packages), 6)
+            self.assertEqual(len(before.packages), 9)
 
             configuration.write_text("""{ addons, ... }: { installation.gamePath = "/games/WoW"; installation.addons = [
               addons.books-on-map-forever
