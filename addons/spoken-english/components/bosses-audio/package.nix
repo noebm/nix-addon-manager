@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "spoken-bosses-audio-english";
-  version = "1.0.0";
+  version = "1.0.1";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/9417/331/SpokenBossesAudio-1.0.0.zip";
-      hash = "sha256-IHAdvwjNiI7qWGhRHf8B90IegabVzU9hZAim18uBkAc=";
+      url = "https://edge.forgecdn.net/files/9602/799/SpokenBossesAudio-1.0.1.zip";
+      hash = "sha256-gwu4xyrtGF/uhtkPIhThXDCXa0u9hqJycsw/uMVv7m4=";
     })
   ];
 
