@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "goonberg-data";
-  version = "2026.12.18";
+  version = "2026.12.19";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10403/660/GoonbergData-2026.12.18.zip";
-      hash = "sha256-zr2nGSTNkFByrHBOopd2NYQKJ4WXK7nFpb06DiaVJvk=";
+      url = "https://edge.forgecdn.net/files/10431/289/GoonbergData-2026.12.19.zip";
+      hash = "sha256-rEu1RIFAFjw1w3rqsmH8g/ld93d1gi3tVxgkAgcNkWY=";
     })
   ];
 
