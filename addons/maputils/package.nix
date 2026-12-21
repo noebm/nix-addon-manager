@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "maputils";
-  version = "1.10.76";
+  version = "1.10.77";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10493/558/MapUtils-v1.10.76-forever.zip";
-      hash = "sha256-nYzbv6cC1T3Hwz+PT8mqe9PAKHzr6XSeNSuyaikUtbA=";
+      url = "https://edge.forgecdn.net/files/10502/502/MapUtils-v1.10.77-forever.zip";
+      hash = "sha256-YYBhVsbFlj6FpmJWUpggfzf9ACrDT19M79ykhx91IP0=";
     })
   ];
 
