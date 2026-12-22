@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "spellactivationoverlay";
-  version = "3.2.4";
+  version = "3.2.5";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10465/483/SpellActivationOverlay-3.2.4-forever.zip";
-      hash = "sha256-7YPXK45atqRDHPYeDRxg24v4gfvjSbWYLG1LtNo88Zk=";
+      url = "https://edge.forgecdn.net/files/10509/39/SpellActivationOverlay-3.2.5-forever.zip";
+      hash = "sha256-+6gQzkAiZvscQ8DA7azrE0mztLc9H8f5TZ//EH0IQKA=";
     })
   ];
 
