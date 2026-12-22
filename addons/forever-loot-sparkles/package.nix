@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "forever-loot-sparkles";
-  version = "2.2.0";
+  version = "2.3.0";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10031/239/ForeverLootSparkles-v2.2.0-forever.zip";
-      hash = "sha256-tUbkawvBxwxr/VBmePGsfoL+G+iBTgrrqdBtf6xDeuw=";
+      url = "https://edge.forgecdn.net/files/10525/423/ForeverLootSparkles-v2.3.0-forever.zip";
+      hash = "sha256-RWIU0K5KcNiomMMUC6ScMheVwJyg3cD1Oq9SYFhzQPk=";
     })
   ];
 
