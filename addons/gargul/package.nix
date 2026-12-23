@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "gargul";
-  version = "8.1.8";
+  version = "8.1.9";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10524/556/Gargul-v8.1.8-forever.zip";
-      hash = "sha256-Z4vqsMTDp3uViNGEA5/AfmQbdDDHav03xyMeMHe2bRE=";
+      url = "https://edge.forgecdn.net/files/10559/297/Gargul-v8.1.9-forever.zip";
+      hash = "sha256-GG+f4dIzkko2XuUSdqLWEOtQIBir+CE2zPPvMv9s2/0=";
     })
   ];
 

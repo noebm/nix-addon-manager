@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "spoken-readables-audio-english";
-  version = "2.4.2";
+  version = "2.6.0";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/9763/877/SpokenReadablesAudio-2.4.2.zip";
-      hash = "sha256-S18vjlXA+Ubyd/UDgaIePe6Uyuj50cePBIICHSA33a4=";
+      url = "https://edge.forgecdn.net/files/10547/875/SpokenReadablesAudio-2.6.0.zip";
+      hash = "sha256-HRijn3lD/HCPLbbYPwesrACXwTl7kzfwvnYkqrusapc=";
     })
   ];
 
