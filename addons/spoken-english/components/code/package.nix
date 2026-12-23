@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "spoken";
-  version = "3.15.1";
+  version = "3.16.0";
 
   srcs = [
     (fetchurl {
-      url = "https://github.com/rusty-key/spoken-wow/releases/download/spoken/v3.15.1/Spoken-3.15.1.zip";
-      hash = "sha256-f3Qx9/BjMHZ0ukhqQycFvSTV4MRZotLI2OhIe25DXb0=";
+      url = "https://github.com/rusty-key/spoken-wow/releases/download/spoken/v3.16.0/Spoken-3.16.0.zip";
+      hash = "sha256-293bYvbxLQ7QL98wkblAbXho3Tmi3+SZK1SsoFqGU6c=";
     })
   ];
 
