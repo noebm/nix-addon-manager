@@ -11,8 +11,8 @@ mkAddon {
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10537/545/AtlasLoot-Classic-Forever-1.7.8-231226-16001.zip";
-      hash = "sha256-sNFrBcpqeoshvbtqYioUOKMtlIDm4NIkU9HFcTO96sI=";
+      url = "https://edge.forgecdn.net/files/10564/456/AtlasLoot-Classic-Forever-1.7.9-241226-16001.zip";
+      hash = "sha256-bq0DBWuen1nlgC42POlVnWkJ56Xj/5asblHmk82Q0Ew=";
     })
   ];
 
