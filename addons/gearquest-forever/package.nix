@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "gearquest-forever";
-  version = "1.5.7";
+  version = "1.5.8";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10550/320/GearQuestForever-v1.5.7.zip";
-      hash = "sha256-3o+B4iisOFq1bl/ea/dWG6oyYFKp6DLOPvmGN1zn/Z8=";
+      url = "https://edge.forgecdn.net/files/10579/583/GearQuestForever-v1.5.8.zip";
+      hash = "sha256-VizFz3tao7oY/1IWiOjqUsLiVpBVmpD1rLqvWnVoPg4=";
     })
   ];
 
