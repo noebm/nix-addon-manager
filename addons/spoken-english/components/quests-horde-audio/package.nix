@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "spoken-quests-horde-audio-english";
-  version = "3.3.0";
+  version = "3.4.0";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10547/402/SpokenQuestsAudioHorde-3.3.0.zip";
-      hash = "sha256-1luLsIFGWK+U4CkyCnQWUmjKQ/3qNFsmb4zKUYSjuNQ=";
+      url = "https://edge.forgecdn.net/files/10627/60/SpokenQuestsAudioHorde-3.4.0.zip";
+      hash = "sha256-mkfIQje3iRfZLkS7YUXqAgdsL2MdPoFD98fy8dV87mI=";
     })
   ];
 

@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "spoken-quests-shared-audio-english";
-  version = "3.3.0";
+  version = "3.4.0";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10547/303/SpokenQuestsAudioShared-3.3.0.zip";
-      hash = "sha256-gLdU7EfTst6/QuAY4NRVATaap0aumNMTFcBMYHbR3G4=";
+      url = "https://edge.forgecdn.net/files/10629/629/SpokenQuestsAudioShared-3.4.0.zip";
+      hash = "sha256-KE+2c5d4hZUWCPkZwtRlWDQw3BFCmx7CgQQ4+Cd5JbE=";
     })
   ];
 
