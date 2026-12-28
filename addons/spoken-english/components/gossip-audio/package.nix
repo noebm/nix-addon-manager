@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "spoken-gossip-audio-english";
-  version = "3.4.0";
+  version = "3.5.1";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10629/628/SpokenQuestsAudioGossip-3.4.0.zip";
-      hash = "sha256-dZZFVnJ82svA9iFhn5OBcx/SVepN36sRSHBvAZsKSaY=";
+      url = "https://edge.forgecdn.net/files/10675/303/SpokenQuestsAudioGossip-3.5.1.zip";
+      hash = "sha256-UsUo4u9Mxe6nk6DSVIIpkWoqD+o386wK86b+Xt3ModI=";
     })
   ];
 
