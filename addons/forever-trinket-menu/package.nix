@@ -6,12 +6,12 @@
 
 mkAddon {
   pname = "forever-trinket-menu";
-  version = "1.14.0";
+  version = "1.14.1";
 
   srcs = [
     (fetchurl {
-      url = "https://edge.forgecdn.net/files/10668/740/ForeverTrinketMenu-v1.14.0.zip";
-      hash = "sha256-CL7/tYSrS2+uItdEFYloWGtRpDtRKjv3/PjnwOxl3mQ=";
+      url = "https://edge.forgecdn.net/files/10694/612/ForeverTrinketMenu-v1.14.1.zip";
+      hash = "sha256-61txu8/Nk9sSWLC2VfyZaQbmXKSFbXgYnP228IEv1c0=";
     })
   ];
 
